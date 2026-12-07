@@ -1806,6 +1806,13 @@ class AppController(QObject):
         self.exporter.cancel()
         self.exportChanged.emit()
 
+    @Slot()
+    def dismissExport(self):  # noqa: N802
+        """Hide the finished/failed/cancelled export status from the top bar."""
+        if not self.exporter.active_jobs():
+            self._export_job = None
+            self.exportChanged.emit()
+
     def _on_export_event(self, job_id: str) -> None:
         job = next((j for j in self.exporter.jobs if j.id == job_id), None)
         if job is not None:

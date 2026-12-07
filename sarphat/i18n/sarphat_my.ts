@@ -349,6 +349,11 @@ Right-click a sentence to bookmark or highlight it.</source>
         <source>Show folder</source>
         <translation>ဖိုင်တွဲ ပြရန်</translation>
     </message>
+    <message>
+        <location filename="../ui/qml/ExportPill.qml" line="44"/>
+        <source>Dismiss</source>
+        <translation>ပိတ်ရန်</translation>
+    </message>
 </context>
 <context>
     <name>ExportSheet</name>
