@@ -89,6 +89,29 @@ class DictListModel(QAbstractListModel):
         return self._rows
 
 
+def _syllable_edge(text: str, i: int, step: int) -> int:
+    """Move i off a combining mark so a cut never splits a Burmese syllable
+    (vowel signs, asat, medials and stacked consonants after a virama)."""
+    import unicodedata
+
+    while 0 < i < len(text) and (unicodedata.category(text[i])[0] == "M" or text[i - 1] == "\u1039"):
+        i += step
+    return i
+
+
+def _snippet(para: str, at: int, length: int, before: int = 30, after: int = 50) -> str:
+    """Text around a match, cut at a space when one is near, else at a syllable edge."""
+    start = max(0, at - before)
+    if start > 0:
+        space = para.rfind(" ", start - 12, at)
+        start = space + 1 if space >= 0 else _syllable_edge(para, start, -1)
+    end = min(len(para), at + length + after)
+    if end < len(para):
+        space = para.find(" ", end - 12, end + 12)
+        end = space if space >= 0 else _syllable_edge(para, end, 1)
+    return ("…" if start > 0 else "") + para[start:end].strip() + ("…" if end < len(para) else "")
+
+
 def _fmt(text: str, *args) -> str:
     """Fill Qt-style %1, %2… placeholders (translation-friendly)."""
     for i in range(len(args), 0, -1):
@@ -212,7 +235,11 @@ class AppController(QObject):
         self.player.rate = self.settings.speed
         self.exporter = Exporter(
             self.library, self.worker,
-            reader_playing=lambda: self.reader.is_playing or self.reader.is_generating,
+            # Only audible playback holds exports back. The reader keeps generating
+            # ahead after a pause, and its requests already outrank export ones in
+            # the worker queue, so waiting on that too could stall an export for
+            # as long as a whole chapter takes to generate.
+            reader_playing=lambda: self.reader.is_playing,
             while_playing=lambda: self.settings.export_while_playing,
             reader_audio=self._reader_audio_for_export,
         )
@@ -565,6 +592,8 @@ class AppController(QObject):
             return _fmt(self.tr("Export failed: %1"), j.error)
         if j.status == "done":
             return _fmt(self.tr("Export finished · %1"), base)
+        if j.waiting_for_reader:
+            return _fmt(self.tr("Waiting while you listen · %1"), base)
         return base + (_fmt(self.tr(" · %1 left"), fmt_long(eta)) if eta else "")
 
     @Property(str, notify=errorChanged)
@@ -1115,7 +1144,7 @@ class AppController(QObject):
                 # Map back approximately for the snippet (marks may have been removed).
                 ratio = len(para) / max(1, len(k))
                 at = int(pos * ratio)
-                snippet = ("…" if at > 30 else "") + para[max(0, at - 30): at + len(query) + 50] + "…"
+                snippet = _snippet(para, at, len(query))
                 rows.append({"chapter": ci, "paragraph": pi, "snippet": snippet, "chapterTitle": ch.title, "segment": -1})
                 if len(rows) >= 300:
                     break
@@ -1255,6 +1284,9 @@ class AppController(QObject):
         if model_id == self.settings.model_id:
             return
         old_voice = self._voice()
+        # Stop generating with the old model's voice: those requests would reach
+        # the new engine (e.g. a Nara voice on Howard) and fail sentence by sentence.
+        self.reader.cancel_generation()
         self._select_model(model_id)
         self._pending_model_switch = old_voice is not None
 
@@ -1262,6 +1294,9 @@ class AppController(QObject):
 
     @Slot(str)
     def setVoice(self, voice_id):  # noqa: N802
+        current = self.settings.voice_for(self.settings.model_id)
+        if current and current != voice_id:
+            self.settings.previous_voices[self.settings.model_id] = current
         self.settings.voices[self.settings.model_id] = voice_id
         self._save_settings()
         v = self._voice()
@@ -1285,6 +1320,19 @@ class AppController(QObject):
         rec = self._record()
         return rec.english_words if rec else "spell"
 
+    # Every voice is previewed with the same short sentence (the first line of
+    # the recording passage), so voices are easy to compare and samples cache.
+    PREVIEW_TEXT = "ဒီနေ့ ရာသီဥတု သာယာပါတယ်။"
+    _preview_cache: dict = {}
+    _preview_seq = 0
+
+    def _play_preview(self, audio) -> None:
+        if self.reader.is_playing:
+            self.playPause()  # one voice at a time
+        self.preview_player.stop()
+        self.preview_player.rate = self.player.rate
+        self.preview_player.enqueue(audio, 0, 0)
+
     @Slot(str)
     def previewVoice(self, voice_id):  # noqa: N802
         if not self._ensure_model_ready():
@@ -1292,19 +1340,27 @@ class AppController(QObject):
         voice = next((v for v in self._engine_voice_cache if v.id == voice_id), None)
         if voice is None:
             return
-        text = "မင်္ဂလာပါ။ ဒီအသံနဲ့ စာဖတ်ပြပါမယ်။"
-        if self.reader.segments:
-            i = self._visible[0] if self._visible[0] >= 0 else 0
-            text = self.reader.segments[i].text
-        fut = self.worker.synthesize(text, voice, PRIORITY_PREVIEW)
+        key = (self.settings.model_id, voice_id)
+        self._preview_seq += 1
+        seq = self._preview_seq
+        cached = self._preview_cache.get(key)
+        if cached is not None:
+            self._play_preview(cached)
+            return
+        fut = self.worker.synthesize(self.PREVIEW_TEXT, voice, PRIORITY_PREVIEW)
         self.toast.emit(_fmt(self.tr("Preparing a sample of %1…"), voice.name))
 
         def done(f):
-            if f.exception() is None:
-                audio, _ = f.result()
-                self.preview_player.stop()
-                self.preview_player.rate = self.player.rate
-                self.preview_player.enqueue(audio, 0, 0)
+            if f.cancelled():
+                return
+            # Worker thread: hand the result to the UI thread.
+            if f.exception() is not None:
+                log.warning("voice preview failed: %s", f.exception())
+                self._downloadEvent.emit("preview-error", _fmt(self.tr("Couldn't preview %1: %2"), voice.name, str(f.exception())))
+                return
+            audio, _ = f.result()
+            self._preview_cache[key] = audio
+            self._downloadEvent.emit("preview", {"seq": seq, "model": key[0], "voice": key[1]})
 
         fut.add_done_callback(done)
 
@@ -1386,17 +1442,245 @@ class AppController(QObject):
                 self._downloadEvent.emit("import-error", str(exc))
 
         threading.Thread(target=work, daemon=True).start()
-        if path == "__record__":
-            self.toast.emit(self.tr("Recording 10 seconds… speak now."))
+
+    # ---- Recording a voice clip ------------------------------------------------
+    # idle → recording → stopped (a take to save or redo) → saving → idle
+
+    recordingChanged = Signal()
+    _rec = None
+    _rec_state = "idle"
+    _rec_take = None
+    _rec_error = ""
+    _rec_passage = 0
+    _rec_heard = False
+
+    @Property(str, notify=recordingChanged)
+    def recordingState(self):  # noqa: N802
+        return self._rec_state
+
+    @Property(float, notify=recordingChanged)
+    def recordingSeconds(self):  # noqa: N802
+        if self._rec is not None and self._rec_state in ("recording", "stopped"):
+            return self._rec.seconds
+        return 0.0
+
+    @Property(float, notify=recordingChanged)
+    def recordingLevel(self):  # noqa: N802
+        return self._rec.level if self._rec is not None and self._rec_state == "recording" else 0.0
+
+    @Property(str, notify=recordingChanged)
+    def recordingError(self):  # noqa: N802
+        return self._rec_error
+
+    @Property(str, notify=recordingChanged)
+    def readingPassage(self):  # noqa: N802
+        from ..audio import voice_clip
+
+        return voice_clip.READING_PASSAGES[self._rec_passage % len(voice_clip.READING_PASSAGES)]
+
+    @Property(int, constant=True)
+    def recordingMinSeconds(self):  # noqa: N802
+        from ..audio import voice_clip
+
+        return int(voice_clip.MIN_SECONDS)
+
+    @Property(int, constant=True)
+    def recordingMaxSeconds(self):  # noqa: N802
+        from ..audio import voice_clip
+
+        return int(voice_clip.MAX_SECONDS)
+
+    _mics: list = []
+    _mic_default = ""
+
+    @Property(list, notify=recordingChanged)
+    def microphones(self):  # noqa: N802
+        """First entry is the system default, labelled with the device it is now."""
+        label = self.tr("System default")
+        if self._mic_default:
+            label = _fmt(self.tr("System default (%1)"), self._mic_default)
+        return [label] + list(self._mics)
+
+    @Property(int, notify=recordingChanged)
+    def microphoneIndex(self):  # noqa: N802
+        name = self.settings.microphone
+        return self._mics.index(name) + 1 if name in self._mics else 0
+
+    @Slot()
+    def refreshMicrophones(self):  # noqa: N802
+        from ..audio import voice_clip
+
+        if self._rec is not None and self._rec.active:
+            return
+        try:
+            self._mics, self._mic_default = voice_clip.input_devices(refresh=True)
+        except Exception:
+            log.exception("couldn't list microphones")
+            self._mics, self._mic_default = [], ""
+        self.recordingChanged.emit()
+
+    @Slot(int)
+    def setMicrophone(self, index):  # noqa: N802
+        name = self._mics[index - 1] if 0 < index <= len(self._mics) else ""
+        if name != self.settings.microphone:
+            self.settings.microphone = name
+            self._save_settings(quiet=True)
+        self.recordingChanged.emit()
+
+    @Slot()
+    def nextPassage(self):  # noqa: N802
+        self._rec_passage += 1
+        self.recordingChanged.emit()
+
+    @Slot()
+    def startRecording(self):  # noqa: N802
+        from ..audio import voice_clip
+
+        self._discard_recording()
+        if self.reader.is_playing:
+            self.playPause()  # don't record the app's own reading
+        self._rec = voice_clip.Recorder(device=self.settings.microphone)
+        self._rec_heard = False
+        self._rec_error = ""
+        try:
+            self._rec.start()
+        except Exception as exc:
+            log.exception("recording failed to start")
+            self._rec = None
+            self._rec_state = "idle"
+            self._rec_error = _fmt(self.tr("Couldn't start the microphone: %1"), str(exc))
+            self.recordingChanged.emit()
+            return
+        self._rec_state = "recording"
+        self._rec_timer = QTimer(self)
+        self._rec_timer.setInterval(80)
+        self._rec_timer.timeout.connect(self._on_recording_tick)
+        self._rec_timer.start()
+        self.recordingChanged.emit()
+
+    def _on_recording_tick(self) -> None:
+        r = self._rec
+        if r is None or self._rec_state != "recording":
+            return
+        if r.level > 0.0005:
+            self._rec_heard = True
+        if r.seconds >= 4.0 and not self._rec_heard:
+            # A denied microphone still delivers frames, all zeros. The same is
+            # true while macOS's first-time permission prompt is still open.
+            self._stop_capture()
+            self._rec_state = "idle"
+            self._rec_error = self.tr(
+                "No sound is coming from the microphone. If macOS just asked for access, allow it and press "
+                "Start recording again. If another microphone is the right one, pick it above. Otherwise turn it on in System Settings › Privacy & Security › Microphone "
+                "(for Sarphat, or for your terminal when running from source).") if sys.platform == "darwin" else self.tr(
+                "No sound is coming from the microphone. Pick a different microphone above, or check that it is "
+                "connected and allowed, then try again.")
+        elif r.seconds >= r.max_seconds:
+            self._stop_capture()
+            self._rec_state = "stopped"
+        self.recordingChanged.emit()
+
+    def _stop_capture(self) -> None:
+        if getattr(self, "_rec_timer", None) is not None:
+            self._rec_timer.stop()
+            self._rec_timer = None
+        if self._rec is not None and self._rec.active:
+            try:
+                self._rec_take = self._rec.finish()
+            except Exception as exc:
+                log.exception("recording failed")
+                self._rec_take = None
+                self._rec_error = str(exc)
+
+    def _discard_recording(self) -> None:
+        self.preview_player.stop()
+        self._stop_capture()
+        self._rec = None
+        self._rec_take = None
+
+    @Slot()
+    def playRecording(self):  # noqa: N802
+        """Listen back to the take before saving it."""
+        if self._rec_take is None or self._rec_state != "stopped":
+            return
+        if self.reader.is_playing:
+            self.playPause()
+        self.preview_player.stop()
+        self.preview_player.rate = 1.0
+        self.preview_player.enqueue(self._rec_take, 0, 0)
+
+    @Slot()
+    def stopRecording(self):  # noqa: N802
+        if self._rec_state == "recording":
+            self._stop_capture()
+            self._rec_state = "stopped" if self._rec_take is not None else "idle"
+            self.recordingChanged.emit()
+
+    @Slot()
+    def cancelRecording(self):  # noqa: N802
+        self._discard_recording()
+        self._rec_state = "idle"
+        self._rec_error = ""
+        self.recordingChanged.emit()
+
+    @Slot(str)
+    def saveRecording(self, name):  # noqa: N802
+        from ..audio import voice_clip
+
+        if self._rec_state == "recording":
+            self._stop_capture()
+        take = self._rec_take
+        if take is None:
+            return
+        try:
+            voice_clip.save_user_voice("howard-0.6b", name or self.tr("My voice"), take, self.readingPassage)
+        except ValueError as exc:  # too short
+            self._rec_error = str(exc)
+            self._rec_state = "stopped"
+            self.recordingChanged.emit()
+            return
+        self._discard_recording()
+        self._rec_state = "idle"
+        self._rec_error = ""
+        self.recordingChanged.emit()
+        self._downloadEvent.emit("user-voice", name or self.tr("My voice"))
 
     @Slot(str)
     def removeUserVoice(self, voice_id):  # noqa: N802
         from ..audio import voice_clip
 
         voice_clip.remove_user_voice("howard-0.6b", voice_id)
+        model = "howard-0.6b"
+        self._preview_cache.pop((model, voice_id), None)
+        if self.settings.voice_for(model) == voice_id:
+            self.settings.voices[model] = self._fallback_voice(model, exclude=voice_id)
+        if self.settings.previous_voices.get(model) == voice_id:
+            self.settings.previous_voices.pop(model, None)
+        self._save_settings()
         self._select_model(self.settings.model_id)
 
+    def _fallback_voice(self, model_id: str, exclude: str = "", available: set[str] | None = None) -> str:
+        """The voice to use when the chosen one is gone: the one picked before it,
+        else the model's first preset."""
+        spec = catalog.get(model_id)
+        presets = [p.id for p in spec.presets]
+        prev = self.settings.previous_voices.get(model_id, "")
+        ok = (lambda v: v in available) if available is not None else (
+            lambda v: v in presets or any(u.id == v for u in user_voices(model_id)))
+        if prev and prev != exclude and ok(prev):
+            return prev
+        return next((p for p in presets if p != exclude and (available is None or p in available)),
+                    presets[0] if presets else "")
+
     def _on_download_event(self, kind: str, data) -> None:
+        if kind == "preview":
+            audio = self._preview_cache.get((data["model"], data["voice"]))
+            if audio is not None and data["seq"] == self._preview_seq:  # still the latest request
+                self._play_preview(audio)
+            return
+        if kind == "preview-error":
+            self._set_error(str(data))
+            return
         if kind == "progress":
             d = self._downloads.get(data["id"])
             if d is not None:
@@ -1418,6 +1702,11 @@ class AppController(QObject):
             return
         if kind == "voices":
             self._engine_voice_cache = list(data)
+            ids = {v.id for v in data}
+            model = self.settings.model_id
+            if ids and self.settings.voice_for(model) not in ids:
+                self.settings.voices[model] = self._fallback_voice(model, available=ids)
+                self._save_settings(quiet=True)
             user = {v.id for v in user_voices(self.settings.model_id)}
             self.voicesModel.set_rows([{"id": v.id, "name": v.name, "kind": v.kind, "user": v.id in user} for v in data])
             v = self._voice()

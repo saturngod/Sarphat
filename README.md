@@ -27,11 +27,13 @@ uv run sarphat
 
 Optional extras:
 
-- **Howard GGUF** (Windows/Linux, or macOS without MLX): build the pinned qwentts.cpp CLI into `bin/`. This needs CMake and a C++ compiler; `--gpu` takes `metal`, `cuda`, `vulkan` or `cpu`.
+- **Howard GGUF** (Windows/Linux, or macOS without MLX): build the pinned qwentts.cpp into `bin/`. This needs CMake and a C++ compiler; `--gpu` takes `metal`, `cuda`, `vulkan` or `cpu`.
 
   ```bash
   uv run python scripts/build_qwentts.py --gpu auto
   ```
+
+  The script builds two programs. `sarphat-tts-server` (source in `native/qwentts/`) loads the model once and keeps it in memory, so each segment only pays for generation. On an M-series Mac a four-sentence test went from RTF 0.68 to 0.33. The stock `qwen-tts` CLI is the fallback: it reloads the model for every segment and is used when the server is missing or fails to start. Set `SARPHAT_GGUF_RESIDENT=0` to force the CLI. `SARPHAT_QWENTTS` and `SARPHAT_QWENTTS_SERVER` point to binaries in other locations.
 
 - **Zawgyi conversion:** `--extra icu` (PyICU) converts Zawgyi-encoded books to Unicode. It also gives better Burmese word breaks.
 
@@ -62,6 +64,7 @@ uv run python scripts/make_platform_icons.py    # icon.ico / icon.icns for packa
 | `sarphat/epub/` | EPUB 2/3 parsing (OPF, NCX/nav, spine → chapters) |
 | `sarphat/text/` | Unicode/Zawgyi normalization, Burmese word breaks, the passage splitter |
 | `sarphat/tts/` | model catalog, resumable verified downloads, Nara ONNX, Howard MLX and GGUF engines, single TTS worker |
+| `native/qwentts/` | `sarphat-tts-server`, the resident qwentts.cpp process that Howard GGUF uses (built by `scripts/build_qwentts.py`) |
 | `sarphat/audio/` | segment player (WSOLA time-stretch), WAV/MP3 writing, ID3 chapters, voice clips |
 | `sarphat/reader.py`, `exporter.py` | read-along buffering by measured real-time factor; background export with segment cache |
 | `sarphat/ui/` | PySide6/QML shell; book pages in Qt WebEngine through an `epub://` scheme with `reader.js` highlighting |
@@ -79,7 +82,39 @@ uv run pyinstaller packaging/sarphat.spec --noconfirm
 
 This produces `dist/Sarphat.app` on macOS and `dist/Sarphat/` on Windows and Linux. Models are not bundled; they download on first run.
 
-The macOS build is about 1 GB, mostly Qt WebEngine and the MLX Metal libraries. [CI](.github/workflows/ci.yml) tests and packages on macos-14 (arm64), Windows and Ubuntu, and attaches the builds to a draft release for `v*` tags.
+The macOS build is about 1 GB, mostly Qt WebEngine and the MLX Metal libraries. [CI](.github/workflows/ci.yml) runs the tests on macOS, Windows and Ubuntu for pushes to `main` and pull requests.
+
+### Releases
+
+Pushing a `v*` tag runs [the release workflow](.github/workflows/release.yml), which builds every platform and publishes a GitHub release with the files below. A tag with a hyphen (`v0.2.0-beta.1`) becomes a pre-release.
+
+```bash
+git tag v0.2.0
+git push origin v0.2.0
+```
+
+| Platform | File |
+|---|---|
+| macOS (Apple Silicon) | `Sarphat-<version>-macos-arm64.dmg`, signed and notarized |
+| Windows x64 / ARM64 | `Sarphat-<version>-windows-x64.zip`, `…-windows-arm64.zip` |
+| Linux x64 / ARM64 | `Sarphat-<version>-linux-x64.tar.gz`, `…-linux-arm64.tar.gz` |
+
+The version comes from the tag. On Windows ARM64 the Howard GGUF binaries are left out if qwentts.cpp fails to build there.
+
+The macOS DMG is signed with a Developer ID certificate, optionally with a provisioning profile, and notarized. Add these under **Settings > Secrets and variables > Actions**. Without `MACOS_CERTIFICATE_P12` the DMG is built unsigned.
+
+| Name | Kind | Value |
+|---|---|---|
+| `MACOS_CERTIFICATE_P12` | secret | `base64 -i DeveloperID.p12 \| pbcopy`: the **Developer ID Application** certificate with its private key |
+| `MACOS_CERTIFICATE_PASSWORD` | secret | the .p12 export password |
+| `MACOS_SIGNING_IDENTITY` | secret, optional | e.g. `Developer ID Application: Your Name (TEAMID)`; found from the certificate if left out |
+| `MACOS_PROVISIONING_PROFILE` | secret, optional | `base64 -i Sarphat.provisionprofile \| pbcopy`: a **Developer ID** profile for the app's App ID |
+| `APPLE_ID` | secret | the Apple ID email used for notarization |
+| `APPLE_APP_SPECIFIC_PASSWORD` | secret | an app-specific password from account.apple.com |
+| `APPLE_TEAM_ID` | secret | the 10-character team ID |
+| `MACOS_BUNDLE_ID` | variable, optional | the bundle ID, which must match the profile's App ID; defaults to `org.sarphat.Sarphat` |
+
+[`scripts/macos_sign.sh`](scripts/macos_sign.sh) embeds the profile as `Contents/embedded.provisionprofile`, adds its application and team identifiers to [`packaging/entitlements.plist`](packaging/entitlements.plist), and signs the bundle inside-out with the hardened runtime.
 
 ## Retiring the Swift app
 

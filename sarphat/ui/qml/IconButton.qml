@@ -1,23 +1,27 @@
 import QtQuick
 import QtQuick.Controls
 
-// Text-glyph icon button with accessible name, hover and focus ring.
+// Lucide icon button with accessible name, hover and focus ring.
+// With `iconName` only, `label` is the tooltip; with `showLabel`, it is drawn beside the icon;
+// with no `iconName`, the label is the button's text.
 AbstractButton {
     id: control
-    property string glyph: ""
+    property string iconName: ""
     property string label: ""
+    property bool showLabel: false
     property int size: 34
-    property int glyphSize: 16
+    property int iconSize: 16
     property bool accent: false
     property bool checkedLook: false
     property color fg: accent ? app.palette.accentText : app.palette.text
-    implicitWidth: label && !glyph ? textItem.implicitWidth + 20 : size
+    readonly property bool textShown: label.length > 0 && (showLabel || !iconName)
+    implicitWidth: textShown ? row.implicitWidth + 20 : size
     implicitHeight: size
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
-    Accessible.name: label || glyph
+    Accessible.name: label || iconName
     Accessible.role: Accessible.Button
-    ToolTip.visible: hovered && label.length > 0 && glyph.length > 0
+    ToolTip.visible: hovered && label.length > 0 && iconName.length > 0 && !showLabel
     ToolTip.text: label
     ToolTip.delay: 600
 
@@ -30,12 +34,25 @@ AbstractButton {
         border.color: app.palette.accent
         Behavior on color { ColorAnimation { duration: 150 } }
     }
-    contentItem: Text {
-        id: textItem
-        text: control.glyph || control.label
-        color: control.enabled ? control.fg : app.palette.textMuted
-        font.pixelSize: control.glyph ? control.glyphSize : 13
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
+    contentItem: Item {
+        Row {
+            id: row
+            anchors.centerIn: parent
+            spacing: 6
+            Icon {
+                visible: control.iconName.length > 0
+                anchors.verticalCenter: parent.verticalCenter
+                iconName: control.iconName
+                size: control.iconSize
+                color: control.enabled ? control.fg : app.palette.textMuted
+            }
+            Text {
+                visible: control.textShown
+                anchors.verticalCenter: parent.verticalCenter
+                text: control.label
+                color: control.enabled ? control.fg : app.palette.textMuted
+                font.pixelSize: 13
+            }
+        }
     }
 }

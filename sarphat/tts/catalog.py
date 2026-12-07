@@ -95,10 +95,9 @@ _SPACE = "aungzaythant/Howard-0.6B"
 _HOWARD_VOICES = (
     RemoteFile("static/assets/voice-female.wav", 215118, repo=_SPACE, repo_type="space", revision="main"),
     RemoteFile("static/assets/voice-male.wav", 212204, repo=_SPACE, repo_type="space", revision="main"),
-    RemoteFile(
-        "assets/voice-reference.wav", 212204,
-    ),
 )
+# The model repo's assets/voice-reference.wav (once listed as "Narrator") is the
+# same file as voice-male.wav, so it is not offered as a separate voice.
 
 HOWARD = ModelSpec(
     id="howard-0.6b",
@@ -135,7 +134,6 @@ HOWARD = ModelSpec(
     presets=(
         PresetVoice("female", "Female", "static/assets/voice-female.wav"),
         PresetVoice("male", "Male", "static/assets/voice-male.wav"),
-        PresetVoice("reference", "Narrator", "assets/voice-reference.wav"),
     ),
 )
 
@@ -226,9 +224,9 @@ def backend_available(backend: str) -> tuple[bool, str]:
         ok = importlib.util.find_spec("mlx_audio") is not None
         return ok, "" if ok else "Install the mlx extra (mlx, mlx-audio)."
     if backend == "gguf":
-        from .howard_gguf import find_binary
+        from .howard_gguf import find_binary, find_server
 
-        ok = find_binary() is not None
+        ok = find_binary() is not None or find_server() is not None
         return ok, "" if ok else "The qwen-tts runtime is not installed (scripts/build_qwentts.py)."
     return False, f"Unknown backend {backend}"
 

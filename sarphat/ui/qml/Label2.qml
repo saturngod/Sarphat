@@ -1,10 +1,10 @@
 import QtQuick
 
-// Body text in the UI font with Myanmar fallback.
+// Body text in the UI font. The application font carries the Myanmar
+// fallback list (see app._load_fonts).
 Text {
     color: app.palette.text
     font.pixelSize: 13
-    font.family: Qt.application.font.family + ", Noto Sans Myanmar, Padauk"
     wrapMode: Text.Wrap
     lineHeight: 1.15
 }

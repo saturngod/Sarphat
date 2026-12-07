@@ -65,7 +65,7 @@ Dialog {
         RowLayout {
             Label2 { text: qsTr("Voice"); Layout.preferredWidth: 80 }
             Label2 { Layout.fillWidth: true; text: app.modelName + " · " + app.voiceName }
-            PillButton { text: qsTr("Change…"); onClicked: { sheet.close(); voicePop.open() } }
+            PillButton { text: qsTr("Change…"); onClicked: { sheet.close(); reader.openVoice() } }
         }
         RowLayout {
             Label2 { text: qsTr("Folder"); Layout.preferredWidth: 80 }

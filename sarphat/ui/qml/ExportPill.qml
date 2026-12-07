@@ -5,17 +5,34 @@ import QtQuick.Layouts
 // Export status in the top bar: circular % + count; menu: Pause · Cancel · Show folder.
 AbstractButton {
     id: pill
-    implicitHeight: 32
-    implicitWidth: row.implicitWidth + 18
+    implicitHeight: 34
+    implicitWidth: row.implicitWidth + leftPadding + rightPadding
+    leftPadding: 8
+    rightPadding: 14
     hoverEnabled: true
     Accessible.name: qsTr("Export status: %1").arg(app.exportText)
     onClicked: menu.popup()
-    background: Rectangle { radius: 16; color: pill.hovered ? app.palette.surface2 : app.palette.surface; border.color: app.palette.border }
+    background: Rectangle { radius: height / 2; color: pill.hovered ? app.palette.surface2 : app.palette.surface; border.color: app.palette.border }
     contentItem: RowLayout {
         id: row
-        spacing: 6
-        ProgressRing { value: app.exportProgress; width: 22; height: 22; scale: 0.85 }
-        Label2 { text: app.exportActive ? Math.round(app.exportProgress * 100) + "% · " + app.exportText : app.exportText; font.pixelSize: 12; maximumLineCount: 1 }
+        spacing: 8
+        ProgressRing {
+            onCover: false
+            implicitWidth: 20; implicitHeight: 20
+            value: app.exportActive ? app.exportProgress : 1
+            Layout.alignment: Qt.AlignVCenter
+        }
+        // One line; long status (e.g. with time left) is elided, the tooltip has it all.
+        Text {
+            Layout.alignment: Qt.AlignVCenter
+            Layout.maximumWidth: 300
+            text: app.exportActive ? Math.round(app.exportProgress * 100) + "% · " + app.exportText : app.exportText
+            color: app.palette.text
+            font.pixelSize: 12
+            font.features: { "tnum": 1 }
+            wrapMode: Text.NoWrap
+            elide: Text.ElideRight
+        }
     }
     ToolTip.visible: hovered
     ToolTip.text: app.exportText

@@ -1,11 +1,13 @@
 # PyInstaller spec for Sarphat (one-folder app; a .app bundle on macOS).
 #
-#   uv run python scripts/build_qwentts.py      # optional: bundles bin/qwen-tts
+#   uv run python scripts/build_qwentts.py      # optional: bundles bin/qwen-tts + bin/sarphat-tts-server
 #   uv run pyinstaller packaging/sarphat.spec --noconfirm
 #
 # Output: dist/Sarphat/ (Windows/Linux) or dist/Sarphat.app (macOS).
 # Models are NOT bundled; they are downloaded on first run.
 
+import os
+import re
 import sys
 from pathlib import Path
 
@@ -15,6 +17,12 @@ ROOT = Path(SPECPATH).resolve().parent
 PKG = ROOT / "sarphat"
 IS_MAC = sys.platform == "darwin"
 IS_WIN = sys.platform == "win32"
+
+# Release builds set these (see .github/workflows/release.yml); local builds use the defaults.
+VERSION = os.environ.get("SARPHAT_VERSION") or re.search(
+    r'__version__\s*=\s*"([^"]+)"', (PKG / "__init__.py").read_text(encoding="utf-8")
+).group(1)
+BUNDLE_ID = os.environ.get("SARPHAT_BUNDLE_ID") or "org.sarphat.Sarphat"
 
 datas = [
     (str(PKG / "ui" / "qml"), "sarphat/ui/qml"),
@@ -31,7 +39,8 @@ datas += collect_data_files("myanmartools")
 
 hiddenimports = collect_submodules("sarphat")
 
-# The qwentts.cpp CLI (and any shared libraries next to it) for Howard GGUF.
+# Howard GGUF: the qwentts.cpp CLI, Sarphat's resident sarphat-tts-server, and any
+# shared libraries next to them (everything in bin/).
 binaries = []
 bin_dir = ROOT / "bin"
 if bin_dir.is_dir():
@@ -91,9 +100,11 @@ if IS_MAC:
         coll,
         name="Sarphat.app",
         icon=icon,
-        bundle_identifier="org.sarphat.Sarphat",
+        bundle_identifier=BUNDLE_ID,
         info_plist={
-            "CFBundleShortVersionString": "0.1.0",
+            "CFBundleShortVersionString": VERSION,
+            "CFBundleVersion": VERSION,
+            "LSMinimumSystemVersion": "13.0",
             "NSMicrophoneUsageDescription": "Sarphat records a short clip when you add your own voice.",
             "NSHighResolutionCapable": True,
             "CFBundleDocumentTypes": [

@@ -1,0 +1,277 @@
+name: Release
+
+# Builds Sarphat for every platform and publishes a GitHub release, only when a
+# version tag is pushed:
+#
+#   git tag v0.2.0 && git push origin v0.2.0
+#
+# Tags with a hyphen (v0.2.0-beta.1) become pre-releases.
+#
+# macOS signing and notarization use these repository secrets (Settings > Secrets
+# and variables > Actions). Without MACOS_CERTIFICATE_P12 the DMG is built unsigned.
+#   MACOS_CERTIFICATE_P12          base64 of the "Developer ID Application" .p12
+#   MACOS_CERTIFICATE_PASSWORD     password of that .p12
+#   MACOS_SIGNING_IDENTITY         optional, e.g. "Developer ID Application: Name (TEAMID)"
+#   MACOS_PROVISIONING_PROFILE     optional, base64 of a Developer ID .provisionprofile
+#   APPLE_ID                       Apple ID email used for notarization
+#   APPLE_APP_SPECIFIC_PASSWORD    app-specific password for that Apple ID
+#   APPLE_TEAM_ID                  10-character team ID
+# and this repository variable (must match the provisioning profile's App ID):
+#   MACOS_BUNDLE_ID                optional, defaults to org.sarphat.Sarphat
+
+on:
+  push:
+    tags: ["v*"]
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUTF8: "1"
+
+jobs:
+  build:
+    name: Build (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macos-arm64
+            os: macos-14
+            gpu: metal
+          - name: windows-x64
+            os: windows-latest
+            gpu: cpu
+          - name: windows-arm64
+            os: windows-11-arm
+            gpu: cpu
+            # ggml on Windows ARM64 builds best with clang; if MSVC cannot build it,
+            # ship without the Howard GGUF binaries (the app falls back to Nara Mini).
+            qwentts_optional: true
+          - name: linux-x64
+            os: ubuntu-24.04
+            gpu: cpu
+          - name: linux-arm64
+            os: ubuntu-24.04-arm
+            gpu: cpu
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version from tag
+        id: version
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "SARPHAT_VERSION=$version" >> "$GITHUB_ENV"
+          echo "Building Sarphat $version for ${{ matrix.name }}"
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: System libraries (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libportaudio2 libsndfile1 libxkbcommon-x11-0 libxcb-cursor0 libegl1 libnss3 libasound2t64
+
+      - name: Install
+        run: uv sync --extra ui --extra mlx
+
+      - name: Build qwentts.cpp (Howard GGUF)
+        continue-on-error: ${{ matrix.qwentts_optional == true }}
+        run: uv run python scripts/build_qwentts.py --gpu ${{ matrix.gpu }}
+
+      - name: Compile translations
+        run: uv run python scripts/update_translations.py
+
+      - name: PyInstaller
+        env:
+          SARPHAT_BUNDLE_ID: ${{ vars.MACOS_BUNDLE_ID }}
+        run: uv run pyinstaller packaging/sarphat.spec --noconfirm
+
+      - name: Smoke test (CLI)
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            ./dist/Sarphat.app/Contents/MacOS/Sarphat models list
+          elif [ "$RUNNER_OS" = "Windows" ]; then
+            ./dist/Sarphat/Sarphat.exe models list
+          else
+            ./dist/Sarphat/Sarphat models list
+          fi
+
+      # ---------------------------------------------------------------- macOS
+
+      - name: Import signing certificate (macOS)
+        id: keychain
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          MACOS_SIGNING_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}
+          MACOS_PROVISIONING_PROFILE: ${{ secrets.MACOS_PROVISIONING_PROFILE }}
+        run: |
+          if [ -z "$MACOS_CERTIFICATE_P12" ]; then
+            echo "::warning::MACOS_CERTIFICATE_P12 is not set; the macOS DMG will be unsigned and not notarized."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          keychain="$RUNNER_TEMP/sarphat-signing.keychain-db"
+          keychain_password="$(openssl rand -base64 32)"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+
+          echo "$MACOS_CERTIFICATE_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$keychain" -P "$MACOS_CERTIFICATE_PASSWORD" \
+            -T /usr/bin/codesign -T /usr/bin/security -T /usr/bin/productsign
+          rm -f "$RUNNER_TEMP/cert.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keychain_password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+
+          identity="$MACOS_SIGNING_IDENTITY"
+          if [ -z "$identity" ]; then
+            identity="$(security find-identity -v -p codesigning "$keychain" \
+              | grep -o '"Developer ID Application: [^"]*"' | head -1 | tr -d '"')"
+          fi
+          if [ -z "$identity" ]; then
+            echo "::error::No 'Developer ID Application' identity in MACOS_CERTIFICATE_P12"
+            security find-identity -v -p codesigning "$keychain"
+            exit 1
+          fi
+          echo "Signing as: $identity"
+
+          profile=""
+          if [ -n "$MACOS_PROVISIONING_PROFILE" ]; then
+            profile="$RUNNER_TEMP/sarphat.provisionprofile"
+            echo "$MACOS_PROVISIONING_PROFILE" | base64 --decode > "$profile"
+          fi
+
+          {
+            echo "signed=true"
+            echo "keychain=$keychain"
+            echo "identity=$identity"
+            echo "profile=$profile"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Sign app (macOS)
+        if: runner.os == 'macOS' && steps.keychain.outputs.signed == 'true'
+        run: |
+          scripts/macos_sign.sh dist/Sarphat.app \
+            "${{ steps.keychain.outputs.identity }}" \
+            packaging/entitlements.plist \
+            "${{ steps.keychain.outputs.profile }}"
+
+      - name: Build DMG (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          dmg="dist/Sarphat-${{ steps.version.outputs.version }}-macos-arm64.dmg"
+          staging="$RUNNER_TEMP/dmg"
+          rm -rf "$staging" && mkdir -p "$staging"
+          ditto dist/Sarphat.app "$staging/Sarphat.app"
+          ln -s /Applications "$staging/Applications"
+          hdiutil create -volname "Sarphat" -srcfolder "$staging" -fs HFS+ -format UDZO -ov "$dmg"
+          if [ "${{ steps.keychain.outputs.signed }}" = "true" ]; then
+            codesign --force --timestamp --sign "${{ steps.keychain.outputs.identity }}" "$dmg"
+          fi
+          echo "DMG=$dmg" >> "$GITHUB_ENV"
+
+      - name: Notarize DMG (macOS)
+        if: runner.os == 'macOS' && steps.keychain.outputs.signed == 'true'
+        shell: bash
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -z "$APPLE_ID" ] || [ -z "$APPLE_APP_SPECIFIC_PASSWORD" ] || [ -z "$APPLE_TEAM_ID" ]; then
+            echo "::error::APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD and APPLE_TEAM_ID are needed to notarize"
+            exit 1
+          fi
+          result="$(xcrun notarytool submit "$DMG" \
+            --apple-id "$APPLE_ID" --password "$APPLE_APP_SPECIFIC_PASSWORD" --team-id "$APPLE_TEAM_ID" \
+            --wait --timeout 2h --output-format json)" || true
+          echo "$result"
+          status="$(echo "$result" | jq -r '.status // empty')"
+          id="$(echo "$result" | jq -r '.id // empty')"
+          if [ "$status" != "Accepted" ]; then
+            echo "::error::Notarization status: ${status:-unknown}"
+            if [ -n "$id" ]; then
+              xcrun notarytool log "$id" \
+                --apple-id "$APPLE_ID" --password "$APPLE_APP_SPECIFIC_PASSWORD" --team-id "$APPLE_TEAM_ID"
+            fi
+            exit 1
+          fi
+          xcrun stapler staple "$DMG"
+          xcrun stapler validate "$DMG"
+          spctl --assess --type open --context context:primary-signature --verbose=2 "$DMG"
+
+      - name: Remove signing keychain (macOS)
+        if: always() && runner.os == 'macOS' && steps.keychain.outputs.keychain != ''
+        run: security delete-keychain "${{ steps.keychain.outputs.keychain }}" || true
+
+      # ------------------------------------------------------- Windows / Linux
+
+      - name: Archive (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          cd dist
+          name="Sarphat-${{ steps.version.outputs.version }}-${{ matrix.name }}.zip"
+          if command -v 7z > /dev/null; then
+            7z a -tzip "$name" Sarphat
+          else
+            powershell -NoProfile -Command "Compress-Archive -Path Sarphat -DestinationPath '$name'"
+          fi
+
+      - name: Archive (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          cd dist
+          tar czf "Sarphat-${{ steps.version.outputs.version }}-${{ matrix.name }}.tar.gz" Sarphat
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sarphat-${{ matrix.name }}
+          path: |
+            dist/*.dmg
+            dist/*.zip
+            dist/*.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    name: Publish release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Checksums
+        run: |
+          cd artifacts
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: Sarphat ${{ github.ref_name }}
+          files: artifacts/*
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          fail_on_unmatched_files: true

@@ -5,6 +5,7 @@ import QtQuick.Dialogs
 
 Item {
     id: page
+    objectName: "libraryPage"
     property bool gridView: true
     property string filter: "all"
     property string sort: "recent"
@@ -35,30 +36,46 @@ Item {
                 spacing: 8
                 Text { text: qsTr("Library"); font.pixelSize: 22; font.weight: Font.DemiBold; color: app.palette.text }
                 Item { Layout.fillWidth: true }
+                // Toolbar controls share one height (36) and the bordered style of Select.
                 TextField {
                     id: search
                     placeholderText: qsTr("Search title or author")
                     Layout.preferredWidth: 240
+                    implicitHeight: 36
+                    leftPadding: 12
+                    rightPadding: 12
+                    verticalAlignment: TextInput.AlignVCenter
+                    font.pixelSize: 13
                     onTextChanged: page.refresh()
                     Accessible.name: qsTr("Search library")
                     color: app.palette.text
-                    background: Rectangle { radius: 6; color: app.palette.surface; border.color: search.activeFocus ? app.palette.accent : app.palette.border }
+                    placeholderTextColor: app.palette.textMuted
+                    background: Rectangle {
+                        radius: 8
+                        color: app.palette.bg
+                        border.width: search.activeFocus ? 2 : 1
+                        border.color: search.activeFocus ? app.palette.accent : app.palette.border
+                    }
                 }
-                ComboBox {
+                Select {
                     id: sortBox
+                    implicitWidth: 130
+                    implicitHeight: 36
                     model: [qsTr("Recent"), qsTr("Title"), qsTr("Author"), qsTr("Added")]
                     Accessible.name: qsTr("Sort")
                     onActivated: (i) => { page.sort = ["recent", "title", "author", "added"][i]; page.refresh() }
                 }
-                IconButton { glyph: page.gridView ? "☰" : "▦"; label: page.gridView ? qsTr("List view") : qsTr("Grid view"); onClicked: page.gridView = !page.gridView }
-                IconButton { glyph: "⚙"; label: qsTr("Settings"); onClicked: win.openSettings(0) }
-                PillButton { text: qsTr("＋ Add books"); primary: true; onClicked: addDialog.open() }
+                IconButton { size: 36; iconName: page.gridView ? "list" : "layout-grid"; label: page.gridView ? qsTr("List view") : qsTr("Grid view"); onClicked: page.gridView = !page.gridView }
+                IconButton { size: 36; iconName: "settings"; label: qsTr("Settings"); onClicked: win.openSettings(0) }
+                PillButton { text: qsTr("Add books"); iconName: "plus"; primary: true; onClicked: addDialog.open() }
             }
         }
 
         // ---- filters -----------------------------------------------------------
         RowLayout {
             Layout.leftMargin: 24
+            Layout.topMargin: 4
+            Layout.bottomMargin: 16
             spacing: 6
             Repeater {
                 model: [["all", qsTr("All")], ["reading", qsTr("Reading")], ["finished", qsTr("Finished")], ["exported", qsTr("Exported")]]
@@ -88,7 +105,6 @@ Item {
                     Layout.fillWidth: true
                     Layout.leftMargin: 24
                     Layout.rightMargin: 24
-                    Layout.topMargin: 12
                     spacing: 10
                     Text { text: qsTr("Continue"); font.pixelSize: 15; font.weight: Font.DemiBold; color: app.palette.textMuted }
                     Flow {
@@ -103,11 +119,12 @@ Item {
                                 required property real progress
                                 required property string coverUrl
                                 required property string chapterTitle
-                                width: 360
+                                width: 400
                                 height: 150
                                 RowLayout {
                                     anchors.fill: parent
                                     anchors.margins: 12
+                                    anchors.rightMargin: 16
                                     spacing: 14
                                     Cover { Layout.preferredWidth: 84; Layout.preferredHeight: 126; source: coverUrl; title: parent.parent.title }
                                     ColumnLayout {
@@ -117,8 +134,12 @@ Item {
                                         Label2 { text: chapterTitle; color: app.palette.textMuted; maximumLineCount: 1; elide: Text.ElideRight; Layout.fillWidth: true }
                                         Label2 { text: Math.round(progress * 100) + "%"; color: app.palette.textMuted }
                                         Item { Layout.fillHeight: true }
+                                        // Stays inside the card: Resume takes the space Open leaves in the column
+                                        // and elides its text if a translation is long.
                                         RowLayout {
-                                            PillButton { text: qsTr("▶ Resume listening"); primary: true; onClicked: app.resumeListening(id) }
+                                            Layout.fillWidth: true
+                                            spacing: 8
+                                            PillButton { Layout.fillWidth: true; text: qsTr("Resume listening"); iconName: "play"; primary: true; onClicked: app.resumeListening(id) }
                                             PillButton { text: qsTr("Open"); onClicked: app.openBook(id) }
                                         }
                                     }
@@ -160,7 +181,7 @@ Item {
                                     visible: tile.exported
                                     anchors.left: parent.left; anchors.top: parent.top; anchors.margins: 6
                                     width: 24; height: 24; radius: 12; color: app.palette.accent
-                                    Text { anchors.centerIn: parent; text: "🎧"; font.pixelSize: 12 }
+                                    Icon { anchors.centerIn: parent; iconName: "headphones"; size: 13; color: app.palette.accentText }
                                     ToolTip.visible: badgeArea.containsMouse; ToolTip.text: qsTr("Exported to MP3")
                                     MouseArea { id: badgeArea; anchors.fill: parent; hoverEnabled: true }
                                 }
@@ -224,15 +245,42 @@ Item {
                 }
 
                 // ---- Empty state ------------------------------------------------------
+                // A filter or search that matches nothing is not an empty library:
+                // say what the filter means and offer a way back instead of importing.
                 ColumnLayout {
+                    id: empty
+                    readonly property bool filtered: search.text.length > 0 || page.filter !== "all"
                     visible: app.books.count === 0
                     Layout.alignment: Qt.AlignHCenter
                     Layout.topMargin: 80
                     spacing: 14
-                    Text { Layout.alignment: Qt.AlignHCenter; text: "📖"; font.pixelSize: 72 }
-                    Text { Layout.alignment: Qt.AlignHCenter; text: search.text || page.filter !== "all" ? qsTr("No books match") : qsTr("Drop an EPUB here"); font.pixelSize: 20; color: app.palette.text }
-                    Text { Layout.alignment: Qt.AlignHCenter; text: qsTr("Books you add are copied into your library and read aloud in Burmese."); color: app.palette.textMuted }
-                    PillButton { Layout.alignment: Qt.AlignHCenter; text: qsTr("＋ Add books"); primary: true; onClicked: addDialog.open() }
+                    Icon { Layout.alignment: Qt.AlignHCenter; iconName: "book-open"; size: 72; color: app.palette.textMuted }
+                    Text {
+                        Layout.alignment: Qt.AlignHCenter
+                        font.pixelSize: 20
+                        color: app.palette.text
+                        text: search.text.length > 0 ? qsTr("No books match “%1”").arg(search.text)
+                            : page.filter === "reading" ? qsTr("No books in progress")
+                            : page.filter === "finished" ? qsTr("No finished books")
+                            : page.filter === "exported" ? qsTr("No exported books")
+                            : qsTr("Drop an EPUB here")
+                    }
+                    Text {
+                        Layout.alignment: Qt.AlignHCenter
+                        color: app.palette.textMuted
+                        text: search.text.length > 0 ? qsTr("Try a different title or author.")
+                            : page.filter === "reading" ? qsTr("Books you have started listening to appear here.")
+                            : page.filter === "finished" ? qsTr("Books you finish, or mark as finished, appear here.")
+                            : page.filter === "exported" ? qsTr("Books you export to MP3 appear here.")
+                            : qsTr("Books you add are copied into your library and read aloud in Burmese.")
+                    }
+                    PillButton {
+                        Layout.alignment: Qt.AlignHCenter
+                        visible: empty.filtered
+                        text: search.text.length > 0 ? qsTr("Clear search") : qsTr("Show all books")
+                        onClicked: { search.text = ""; page.filter = "all"; page.refresh() }
+                    }
+                    PillButton { Layout.alignment: Qt.AlignHCenter; visible: !empty.filtered; text: qsTr("Add books"); iconName: "plus"; primary: true; onClicked: addDialog.open() }
                 }
                 Item { implicitHeight: 32 }
             }

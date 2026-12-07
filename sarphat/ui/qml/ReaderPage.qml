@@ -6,12 +6,25 @@ import QtWebChannel
 
 Item {
     id: page
+    objectName: "readerPage"
     property bool chromeVisible: true
     property bool popupOpen: contents.opened || appearance.opened || voicePop.opened || segMenu.visible
 
     function openContents(tab) { contents.tab = tab; contents.open() }
     function toggleContents() { contents.opened ? contents.close() : contents.open() }
     function closeOverlays() { contents.close(); appearance.close(); voicePop.close() }
+    // Open a popover next to the button that opened it, kept inside the window.
+    // Positions are computed at open time: a mapToItem() binding is evaluated
+    // once before layout and would leave the popover off-screen.
+    function openPopover(pop, btn, above) {
+        const p = btn.mapToItem(page, 0, 0)
+        const h = pop.implicitHeight
+        pop.x = Math.max(8, Math.min(p.x + btn.width - pop.width, page.width - pop.width - 8))
+        pop.y = above ? Math.max(8, p.y - h - 4) : Math.min(p.y + btn.height + 4, page.height - h - 8)
+        pop.open()
+    }
+    function openVoice() { openPopover(voicePop, voiceBtn, false) }
+    function togglePopover(pop, btn, above) { pop.opened ? pop.close() : openPopover(pop, btn, above) }
 
     // Chrome fades out while reading; comes back on mouse move.
     Timer { id: hideChrome; interval: 3000; onTriggered: if (!page.popupOpen && !topHover.containsMouse && app.playState === "playing") page.chromeVisible = false }
@@ -19,10 +32,18 @@ Item {
 
     WebChannel { id: channel }
 
+    // The page never changes size when the top bar hides or shows: resizing a
+    // WebEngineView flashes black while Chromium redraws. The bar lies over the
+    // page instead, and the page reserves room for it with a CSS variable.
+    readonly property int pageTopInset: win.focusMode ? 0 : topBar.height
+    onPageTopInsetChanged: pushTopInset()
+    function pushTopInset() {
+        web.runJavaScript("document.documentElement.style.setProperty('--top', '" + pageTopInset + "px')")
+    }
+
     WebEngineView {
         id: web
-        anchors.top: topBar.bottom
-        anchors.topMargin: page.chromeVisible ? 0 : -topBar.height
+        anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: progressBar.top
@@ -37,6 +58,7 @@ Item {
             if (!request.url.toString().startsWith("epub://")) request.reject()
         }
         onNewWindowRequested: (request) => {}
+        onLoadingChanged: (request) => { if (request.status === WebEngineView.LoadSucceededStatus) page.pushTopInset() }
         onContextMenuRequested: (request) => { request.accepted = true }
         Component.onCompleted: channel.registerObject("bridge", app.pageBridge)
     }
@@ -76,20 +98,43 @@ Item {
             anchors.leftMargin: 10
             anchors.rightMargin: 10
             spacing: 4
-            IconButton { glyph: "←"; label: qsTr("Library"); onClicked: app.closeBook() }
-            IconButton { glyph: "☰"; label: qsTr("Contents"); onClicked: page.toggleContents() }
+            // Both sides get the same width (the wider group's), so the title sits
+            // at the true centre of the bar however many buttons each side has.
+            readonly property real sideWidth: Math.max(topLeft.implicitWidth, topRight.implicitWidth)
+            Item {
+                Layout.preferredWidth: parent.sideWidth
+                Layout.fillHeight: true
+                RowLayout {
+                    id: topLeft
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 4
+                    IconButton { iconName: "arrow-left"; label: qsTr("Library"); onClicked: app.closeBook() }
+                    IconButton { iconName: "list"; label: qsTr("Contents"); onClicked: page.toggleContents() }
+                }
+            }
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 0
                 Label2 { Layout.fillWidth: true; text: app.bookTitle; font.weight: Font.DemiBold; elide: Text.ElideRight; maximumLineCount: 1; horizontalAlignment: Text.AlignHCenter }
                 Label2 { Layout.fillWidth: true; text: app.chapterTitle; color: app.palette.textMuted; font.pixelSize: 12; elide: Text.ElideRight; maximumLineCount: 1; horizontalAlignment: Text.AlignHCenter }
             }
-            ExportPill { visible: app.exportActive || app.exportText.length > 0 }
-            IconButton { glyph: "⌕"; glyphSize: 18; label: qsTr("Search"); onClicked: page.openContents(2) }
-            IconButton { id: aaBtn; label: qsTr("Appearance"); glyph: "Aa"; glyphSize: 14; onClicked: appearance.opened ? appearance.close() : appearance.open() }
-            IconButton { id: voiceBtn; glyph: "🗣"; label: qsTr("Voice"); onClicked: voicePop.opened ? voicePop.close() : voicePop.open() }
-            IconButton { glyph: "⇪"; glyphSize: 17; label: qsTr("Export"); onClicked: win.openExport() }
-            IconButton { glyph: "🔖"; label: qsTr("Bookmark"); onClicked: app.addBookmark(-1, "", "") }
+            Item {
+                Layout.preferredWidth: parent.sideWidth
+                Layout.fillHeight: true
+                RowLayout {
+                    id: topRight
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 4
+                    ExportPill { visible: app.exportActive || app.exportText.length > 0 }
+                    IconButton { iconName: "search"; label: qsTr("Search"); onClicked: page.openContents(2) }
+                    IconButton { id: aaBtn; label: qsTr("Appearance"); iconName: "type"; onClicked: page.togglePopover(appearance, aaBtn, false) }
+                    IconButton { id: voiceBtn; iconName: "speech"; label: qsTr("Voice"); onClicked: page.togglePopover(voicePop, voiceBtn, false) }
+                    IconButton { iconName: "share"; label: qsTr("Export"); onClicked: win.openExport() }
+                    IconButton { iconName: "bookmark-plus"; label: qsTr("Bookmark"); onClicked: app.addBookmark(-1, "", "") }
+                }
+            }
         }
     }
 
@@ -98,7 +143,8 @@ Item {
         id: backPill
         z: 6
         visible: app.showBackToReading
-        text: qsTr("↧ Back to reading position")
+        text: qsTr("Back to reading position")
+        iconName: "arrow-down-to-line"
         primary: true
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: mini.top
@@ -162,8 +208,8 @@ Item {
     }
 
     ContentsDrawer { id: contents; y: topBar.height; height: page.height - topBar.height }
-    AppearancePopover { id: appearance; x: aaBtn.mapToItem(page, 0, 0).x - width + aaBtn.width; y: topBar.height + 4 }
-    VoicePopover { id: voicePop; x: voiceBtn.mapToItem(page, 0, 0).x - width + voiceBtn.width; y: topBar.height + 4 }
+    AppearancePopover { id: appearance; objectName: "appearancePop" }
+    VoicePopover { id: voicePop; objectName: "voicePop" }
 
     // ---- Sentence context menu ----------------------------------------------------
     Menu {

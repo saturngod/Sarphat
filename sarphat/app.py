@@ -10,11 +10,52 @@ from pathlib import Path
 UI_DIR = Path(__file__).parent / "ui"
 
 
-def _load_fonts() -> None:
+def _set_macos_dev_app_name(name: str = "Sarphat") -> None:
+    """When run from source on macOS the Dock and menu bar show the interpreter
+    ("python3.12"). Rename the process bundle before Qt starts. The packaged
+    Sarphat.app has its own Info.plist, so this only runs when not frozen."""
+    if sys.platform != "darwin" or getattr(sys, "frozen", False):
+        return
+    try:
+        import ctypes
+        import ctypes.util
+
+        objc = ctypes.cdll.LoadLibrary(ctypes.util.find_library("objc"))
+        ctypes.cdll.LoadLibrary(ctypes.util.find_library("Foundation"))
+        objc.objc_getClass.restype = ctypes.c_void_p
+        objc.sel_registerName.restype = ctypes.c_void_p
+        send = objc.objc_msgSend
+        send.restype = ctypes.c_void_p
+        send.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+
+        def cls(n):
+            return objc.objc_getClass(n.encode())
+
+        def sel(n):
+            return objc.sel_registerName(n.encode())
+
+        bundle = send(cls("NSBundle"), sel("mainBundle"))
+        info = send(bundle, sel("infoDictionary"))  # mutable at runtime in practice
+        if not info:
+            return
+        send.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_char_p]
+        ns_name = send(cls("NSString"), sel("stringWithUTF8String:"), name.encode())
+        ns_key = send(cls("NSString"), sel("stringWithUTF8String:"), b"CFBundleName")
+        send.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p]
+        send(info, sel("setObject:forKey:"), ns_name, ns_key)
+    except Exception:  # cosmetic only
+        pass
+
+
+def _load_fonts(app) -> None:
     from PySide6.QtGui import QFontDatabase
 
     for f in (UI_DIR / "fonts").glob("*.ttf"):
         QFontDatabase.addApplicationFont(str(f))
+    # The system UI font first, then the bundled Myanmar fonts as fallbacks.
+    font = app.font()
+    font.setFamilies([font.family(), "Noto Sans Myanmar", "Padauk"])
+    app.setFont(font)
 
 
 def _translator(app, language: str):
@@ -48,14 +89,16 @@ def run(argv: list[str]) -> int:
     register_scheme()
     QCoreApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
     QtWebEngineQuick.initialize()
+    _set_macos_dev_app_name()
     app = QApplication([sys.argv[0], *argv])
     app.setApplicationName("Sarphat")
     app.setOrganizationName("Sarphat")
     app.setApplicationDisplayName("Sarphat")
-    icon_path = UI_DIR / "assets" / "icon.png"
+    # macOS: the padded variant sits at the same size as other Dock icons.
+    icon_path = UI_DIR / "assets" / ("icon-macos.png" if sys.platform == "darwin" else "icon.png")
     if icon_path.exists():
         app.setWindowIcon(QIcon(str(icon_path)))
-    _load_fonts()
+    _load_fonts(app)
 
     from PySide6.QtWebEngineCore import QWebEngineProfile, QWebEngineSettings
 
@@ -117,6 +160,16 @@ def run(argv: list[str]) -> int:
     if files:
         controller.importBooks([QUrl.fromLocalFile(str(Path(f).resolve())).toString() for f in files])
     app.setQuitOnLastWindowClosed(not controller.settings.background_listening)
+    # Ctrl+C in the terminal quits like the Quit menu item. Python only runs
+    # signal handlers between bytecodes, so a timer wakes the interpreter.
+    import signal
+
+    from PySide6.QtCore import QTimer
+
+    signal.signal(signal.SIGINT, lambda *_: app.quit())
+    _sigint_wake = QTimer()
+    _sigint_wake.timeout.connect(lambda: None)
+    _sigint_wake.start(250)
     rc = app.exec()
     # Tear down QML before the controller it binds to.
     import shiboken6

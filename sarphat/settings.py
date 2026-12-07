@@ -14,7 +14,11 @@ class Settings:
     backend: str = ""  # "" = best available
     #: model id → voice id
     voices: dict[str, str] = field(default_factory=lambda: {"nara-mini-v1": "shoon", "howard-0.6b": "female"})
+    # The voice chosen before the current one, per model: where to go back to
+    # when the current voice (e.g. a recorded one) is removed.
+    previous_voices: dict[str, str] = field(default_factory=dict)
     speed: float = 1.0
+    microphone: str = ""  # input device name for recording; "" = system default
     paragraph_pause: str = "normal"  # short | normal | long
     howard_quant: str = "Q8_0"  # Q8_0 | Q4_K_M (GGUF only)
     follow_along: bool = True
@@ -60,9 +64,13 @@ def load() -> Settings:
     raw = paths.read_json(_path(), {})
     known = {f.name for f in fields(Settings)}
     try:
-        return Settings(**{k: v for k, v in raw.items() if k in known})
+        s = Settings(**{k: v for k, v in raw.items() if k in known})
     except TypeError:
         return Settings()
+    # Howard's old "Narrator" preset was the Male clip under another name.
+    if s.voices.get("howard-0.6b") == "reference":
+        s.voices["howard-0.6b"] = "male"
+    return s
 
 
 def save(s: Settings) -> None:

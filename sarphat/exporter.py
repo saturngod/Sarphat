@@ -61,6 +61,7 @@ class ExportJob:
     chars_total: int = 0
     outputs: list[Path] = field(default_factory=list)
     cancel: threading.Event = field(default_factory=threading.Event)
+    waiting_for_reader: bool = False  # held back while the reader plays ("pause" mode)
 
     @property
     def book_folder(self) -> Path:
@@ -219,9 +220,15 @@ class Exporter:
                     continue
             if self.reader_playing():
                 if self.while_playing() == "pause":
+                    if not job.waiting_for_reader:
+                        job.waiting_for_reader = True
+                        self.on_change(job)
                     time.sleep(0.25)
                     continue
                 time.sleep(0.5)  # "slow": leave room for the reader between segments
+            if job.waiting_for_reader:
+                job.waiting_for_reader = False
+                self.on_change(job)
             return
 
     def _cache_dir(self, job: ExportJob, chapter: int) -> Path:

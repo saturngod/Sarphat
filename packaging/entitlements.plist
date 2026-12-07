@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Hardened-runtime entitlements for Sarphat.app (Developer ID, notarized).
+  scripts/macos_sign.sh adds com.apple.application-identifier and
+  com.apple.developer.team-identifier from the provisioning profile, if one is given.
+-->
+<plist version="1.0">
+<dict>
+    <!-- Python, Qt WebEngine (V8) and MLX generate code at run time. -->
+    <key>com.apple.security.cs.allow-jit</key>
+    <true/>
+    <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+    <true/>
+    <!-- Python extension modules and Qt plugins are loaded with dlopen. -->
+    <key>com.apple.security.cs.disable-library-validation</key>
+    <true/>
+    <!-- "Add your own voice" records a short clip. -->
+    <key>com.apple.security.device.audio-input</key>
+    <true/>
+</dict>
+</plist>

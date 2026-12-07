@@ -15,11 +15,14 @@ Rectangle {
         anchors.leftMargin: 16
         anchors.rightMargin: 16
         spacing: 16
+        // Left and right get the same width so the transport (and the play
+        // button) sits at the true centre of the bar.
+        readonly property real sideWidth: Math.max(rightGroup.implicitWidth, Math.min(380, Math.max(200, mini.width * 0.27)))
 
         // ---- left: cover + chapter + sentence preview ----
         RowLayout {
-            Layout.preferredWidth: Math.max(200, mini.width * 0.27)
-            Layout.maximumWidth: 380
+            Layout.preferredWidth: parent.sideWidth
+            Layout.maximumWidth: parent.sideWidth
             spacing: 10
             Cover { Layout.preferredWidth: 40; Layout.preferredHeight: 56; source: app.coverUrl; title: app.bookTitle }
             ColumnLayout {
@@ -47,17 +50,21 @@ Rectangle {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 4
+            // Keeps this column stretchable while the scrubber is hidden: a layout
+            // with no visible fillWidth child shrinks to its content, which would
+            // leave the transport off-centre.
+            Item { Layout.fillWidth: true; Layout.preferredHeight: 0 }
             RowLayout {
                 Layout.alignment: Qt.AlignHCenter
                 spacing: 6
-                IconButton { glyph: "⏮"; label: qsTr("Previous sentence"); onClicked: app.prevSentence() }
-                IconButton { glyph: "↺"; label: qsTr("Back 15 seconds"); onClicked: app.skip(-15) }
+                IconButton { iconName: "skip-back"; label: qsTr("Previous sentence"); onClicked: app.prevSentence() }
+                IconButton { iconName: "rotate-ccw"; label: qsTr("Back 15 seconds"); onClicked: app.skip(-15) }
                 IconButton {
                     id: playBtn
                     accent: true
                     size: 46
-                    glyphSize: 18
-                    glyph: app.playState === "playing" ? "⏸" : "▶"
+                    iconSize: 18
+                    iconName: app.playState === "playing" ? "pause" : "play"
                     label: app.playState === "playing" ? qsTr("Pause") : qsTr("Play")
                     onClicked: app.playPause()
                     SequentialAnimation on opacity {
@@ -69,8 +76,8 @@ Rectangle {
                     }
                     BusyIndicator { anchors.centerIn: parent; width: 54; height: 54; running: app.playState === "loading"; visible: running }
                 }
-                IconButton { glyph: "↻"; label: qsTr("Forward 15 seconds"); onClicked: app.skip(15) }
-                IconButton { glyph: "⏭"; label: qsTr("Next sentence"); onClicked: app.nextSentence() }
+                IconButton { iconName: "rotate-cw"; label: qsTr("Forward 15 seconds"); onClicked: app.skip(15) }
+                IconButton { iconName: "skip-forward"; label: qsTr("Next sentence"); onClicked: app.nextSentence() }
             }
             RowLayout {
                 Layout.fillWidth: true
@@ -94,29 +101,36 @@ Rectangle {
         }
 
         // ---- right: speed, voice, sleep, follow ----
-        RowLayout {
-            spacing: 4
-            IconButton {
-                label: app.speed.toFixed(2).replace(/0$/, "") + "×"
-                onClicked: app.cycleSpeed()
-                Accessible.name: qsTr("Playback speed %1").arg(label)
-                MouseArea {
-                    anchors.fill: parent
-                    acceptedButtons: Qt.RightButton
-                    onClicked: speedMenu.popup()
+        Item {
+            Layout.preferredWidth: parent.sideWidth
+            Layout.fillHeight: true
+            RowLayout {
+                id: rightGroup
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 4
+                IconButton {
+                    label: app.speed.toFixed(2).replace(/0$/, "") + "×"
+                    onClicked: app.cycleSpeed()
+                    Accessible.name: qsTr("Playback speed %1").arg(label)
+                    MouseArea {
+                        anchors.fill: parent
+                        acceptedButtons: Qt.RightButton
+                        onClicked: speedMenu.popup()
+                    }
+                    ToolTip.visible: hovered
+                    ToolTip.text: qsTr("Click to change speed, right-click for more")
                 }
-                ToolTip.visible: hovered
-                ToolTip.text: qsTr("Click to change speed, right-click for more")
+                IconButton { id: miniVoiceBtn; iconName: "speech"; showLabel: true; label: app.voiceName; onClicked: page.togglePopover(voicePop, miniVoiceBtn, true) }
+                IconButton {
+                    iconName: "moon"
+                    label: app.sleepText.length ? qsTr("Sleep timer: %1").arg(app.sleepText) : qsTr("Sleep timer")
+                    checkedLook: app.sleepText.length > 0
+                    onClicked: sleepMenu.popup()
+                }
+                IconButton { iconName: "scroll-text"; label: app.followAlong ? qsTr("Follow along: on") : qsTr("Follow along: off"); checkedLook: app.followAlong; onClicked: app.toggleFollow() }
+                IconButton { iconName: "maximize-2"; label: qsTr("Now playing"); onClicked: nowPlaying.open() }
             }
-            IconButton { label: "🗣 " + app.voiceName; onClicked: voicePop.open() }
-            IconButton {
-                glyph: "☾"
-                label: app.sleepText.length ? qsTr("Sleep timer: %1").arg(app.sleepText) : qsTr("Sleep timer")
-                checkedLook: app.sleepText.length > 0
-                onClicked: sleepMenu.popup()
-            }
-            IconButton { glyph: "⇣"; label: app.followAlong ? qsTr("Follow along: on") : qsTr("Follow along: off"); checkedLook: app.followAlong; onClicked: app.toggleFollow() }
-            IconButton { glyph: "⤢"; label: qsTr("Now playing"); onClicked: nowPlaying.open() }
         }
     }
 
@@ -145,69 +159,159 @@ Rectangle {
     }
 
     // ---- Expanded "Now playing" view ----
+    // Every region has a fixed size, so a long or short sentence never moves the
+    // cover, the chapter list or the controls.
     Popup {
         id: nowPlaying
+        objectName: "nowPlaying"
         parent: Overlay.overlay
         width: parent ? parent.width : 800
         height: parent ? parent.height : 600
         modal: true
+        padding: 0
         background: Rectangle { color: app.palette.bg }
         enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 200 } }
-        ColumnLayout {
-            anchors.fill: parent
-            anchors.margins: 40
-            spacing: 18
-            RowLayout {
-                IconButton { glyph: "⌄"; label: qsTr("Close"); onClicked: nowPlaying.close() }
-                Item { Layout.fillWidth: true }
+        onOpened: chapterList.positionViewAtIndex(Math.max(0, app.chapterIndex), ListView.Center)
+
+        // ---- header ----
+        Item {
+            id: npHeader
+            anchors { left: parent.left; right: parent.right; top: parent.top }
+            height: 64
+            IconButton {
+                anchors { left: parent.left; leftMargin: 20; verticalCenter: parent.verticalCenter }
+                iconName: "chevron-down"; label: qsTr("Close"); onClicked: nowPlaying.close()
             }
-            RowLayout {
+            Label2 {
+                anchors.centerIn: parent
+                text: qsTr("Now playing")
+                font.pixelSize: 13; font.weight: Font.DemiBold
+                color: app.palette.textMuted
+            }
+        }
+
+        // ---- body: centred, at most 1100 wide ----
+        RowLayout {
+            id: npBody
+            anchors { top: npHeader.bottom; bottom: npControls.top; horizontalCenter: parent.horizontalCenter; topMargin: 8; bottomMargin: 24 }
+            width: Math.min(parent.width - 80, 1100)
+            spacing: 48
+
+            // left: cover and book
+            ColumnLayout {
+                Layout.preferredWidth: 280
+                Layout.maximumWidth: 280
+                Layout.alignment: Qt.AlignTop
+                spacing: 12
+                Cover {
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.preferredWidth: Math.min(260, npBody.height * 0.6 * 0.7)
+                    Layout.preferredHeight: Layout.preferredWidth / 0.7
+                    source: app.coverUrl; title: app.bookTitle
+                }
+                Label2 { Layout.fillWidth: true; text: app.bookTitle; font.pixelSize: 18; font.weight: Font.DemiBold; horizontalAlignment: Text.AlignHCenter; maximumLineCount: 2; elide: Text.ElideRight }
+                Label2 { Layout.fillWidth: true; text: app.bookAuthor; color: app.palette.textMuted; horizontalAlignment: Text.AlignHCenter; maximumLineCount: 1; elide: Text.ElideRight }
+            }
+
+            // right: chapter, current sentence, chapter list
+            ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                spacing: 40
-                ColumnLayout {
-                    Layout.preferredWidth: 320
-                    spacing: 14
-                    Cover { Layout.preferredWidth: 260; Layout.preferredHeight: 370; Layout.alignment: Qt.AlignHCenter; source: app.coverUrl; title: app.bookTitle }
-                    Label2 { Layout.fillWidth: true; text: app.bookTitle; font.pixelSize: 18; font.weight: Font.DemiBold; horizontalAlignment: Text.AlignHCenter }
-                    Label2 { Layout.fillWidth: true; text: app.bookAuthor; color: app.palette.textMuted; horizontalAlignment: Text.AlignHCenter }
-                }
-                ColumnLayout {
+                spacing: 16
+                Label2 { Layout.fillWidth: true; text: app.chapterTitle; color: app.palette.accent; font.pixelSize: 13; font.weight: Font.DemiBold; elide: Text.ElideRight; maximumLineCount: 1 }
+
+                // Fixed box: its size comes from the layout, never from the text.
+                Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    Label2 { text: app.chapterTitle; color: app.palette.textMuted; font.pixelSize: 15 }
-                    Label2 {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        text: app.currentSentence
-                        font.pixelSize: 30
-                        lineHeight: 1.7
-                        verticalAlignment: Text.AlignVCenter
+                    Layout.minimumHeight: 120
+                    clip: true
+                    Text {
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: app.currentSentence.length ? app.currentSentence : qsTr("Press play to start listening.")
+                        color: app.currentSentence.length ? app.palette.text : app.palette.textMuted
+                        font.pixelSize: 24
+                        lineHeight: 1.45
+                        wrapMode: Text.Wrap
+                        elide: Text.ElideRight
+                        maximumLineCount: Math.max(1, Math.floor(parent.height / (font.pixelSize * 1.45 * 1.6)))
                     }
+                }
+
+                Label2 { text: qsTr("Chapters"); color: app.palette.textMuted; font.pixelSize: 11; font.weight: Font.DemiBold }
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Math.min(240, npBody.height * 0.4)
+                    radius: 10
+                    color: app.palette.surface
+                    border.color: app.palette.border
                     ListView {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 180
+                        id: chapterList
+                        anchors.fill: parent
+                        anchors.margins: 4
                         clip: true
                         model: app.chapters
+                        ScrollBar.vertical: ScrollBar {}
                         delegate: ItemDelegate {
+                            id: chRow
                             required property int index
                             required property string title
                             required property bool current
                             width: ListView.view.width
-                            text: (index + 1) + ". " + title
-                            highlighted: current
+                            height: 36
                             onClicked: app.openChapter(index)
+                            Accessible.name: title
+                            contentItem: RowLayout {
+                                spacing: 10
+                                Label2 { text: (chRow.index + 1) + "."; color: app.palette.textMuted; font.pixelSize: 12; Layout.preferredWidth: 28; horizontalAlignment: Text.AlignRight; font.features: { "tnum": 1 } }
+                                Label2 { Layout.fillWidth: true; text: chRow.title; elide: Text.ElideRight; maximumLineCount: 1; wrapMode: Text.NoWrap; color: chRow.current ? app.palette.accent : app.palette.text; font.weight: chRow.current ? Font.DemiBold : Font.Normal }
+                                Icon { visible: chRow.current; iconName: "audio-lines"; size: 14; color: app.palette.accent }
+                            }
+                            background: Item {
+                                Rectangle { anchors.fill: parent; radius: 6; color: app.palette.surface2; visible: chRow.hovered && !chRow.current }
+                                Rectangle { anchors.fill: parent; radius: 6; color: app.palette.accent; opacity: 0.12; visible: chRow.current }
+                            }
                         }
                     }
                 }
             }
+        }
+
+        // ---- controls: progress + transport, centred in the window ----
+        ColumnLayout {
+            id: npControls
+            anchors { bottom: parent.bottom; bottomMargin: 32; horizontalCenter: parent.horizontalCenter }
+            width: Math.min(parent.width - 80, 640)
+            spacing: 12
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+                opacity: app.audioActive ? 1 : 0.4
+                Label2 { text: app.elapsedText || "0:00"; font.pixelSize: 11; color: app.palette.textMuted; font.features: { "tnum": 1 }; Layout.preferredWidth: 40 }
+                Item {
+                    Layout.fillWidth: true
+                    implicitHeight: 12
+                    Accessible.role: Accessible.ProgressBar
+                    Accessible.name: qsTr("Chapter position")
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width; height: 4; radius: 2; color: app.palette.surface2
+                        Rectangle { width: parent.width * app.bufferedFraction; height: parent.height; radius: 2; color: app.palette.accent; opacity: 0.28 }
+                        Rectangle { width: parent.width * app.playedFraction; height: parent.height; radius: 2; color: app.palette.accent }
+                    }
+                }
+                Label2 { text: app.remainingText || "0:00"; font.pixelSize: 11; color: app.palette.textMuted; font.features: { "tnum": 1 }; Layout.preferredWidth: 40; horizontalAlignment: Text.AlignRight }
+            }
             RowLayout {
                 Layout.alignment: Qt.AlignHCenter
-                IconButton { glyph: "⏮"; label: qsTr("Previous sentence"); onClicked: app.prevSentence() }
-                IconButton { glyph: "↺"; label: qsTr("Back 15 seconds"); onClicked: app.skip(-15) }
-                IconButton { accent: true; size: 56; glyphSize: 22; glyph: app.playState === "playing" ? "⏸" : "▶"; label: qsTr("Play / Pause"); onClicked: app.playPause() }
-                IconButton { glyph: "↻"; label: qsTr("Forward 15 seconds"); onClicked: app.skip(15) }
-                IconButton { glyph: "⏭"; label: qsTr("Next sentence"); onClicked: app.nextSentence() }
+                spacing: 14
+                IconButton { iconName: "skip-back"; label: qsTr("Previous sentence"); onClicked: app.prevSentence() }
+                IconButton { iconName: "rotate-ccw"; label: qsTr("Back 15 seconds"); onClicked: app.skip(-15) }
+                IconButton { accent: true; size: 60; iconSize: 22; iconName: app.playState === "playing" ? "pause" : "play"; label: app.playState === "playing" ? qsTr("Pause") : qsTr("Play"); onClicked: app.playPause() }
+                IconButton { iconName: "rotate-cw"; label: qsTr("Forward 15 seconds"); onClicked: app.skip(15) }
+                IconButton { iconName: "skip-forward"; label: qsTr("Next sentence"); onClicked: app.nextSentence() }
             }
         }
     }

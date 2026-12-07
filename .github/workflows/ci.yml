@@ -3,7 +3,6 @@ name: CI
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 
@@ -34,80 +33,3 @@ jobs:
       - name: Tests
         run: uv run pytest
 
-  package:
-    name: Package (${{ matrix.os }})
-    needs: test
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: macos-14
-            gpu: metal
-          - os: windows-latest
-            gpu: cpu
-          - os: ubuntu-latest
-            gpu: cpu
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-        with:
-          enable-cache: true
-      - name: System libraries (Linux)
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libportaudio2 libsndfile1 libxkbcommon-x11-0 libxcb-cursor0 libegl1 libnss3 libasound2t64
-      - name: Install
-        run: uv sync --extra ui --extra mlx
-      - name: Build qwentts.cpp (Howard GGUF)
-        run: uv run python scripts/build_qwentts.py --gpu ${{ matrix.gpu }}
-      - name: Compile translations
-        run: uv run python scripts/update_translations.py
-      - name: PyInstaller
-        run: uv run pyinstaller packaging/sarphat.spec --noconfirm
-      - name: Smoke test (CLI)
-        shell: bash
-        run: |
-          if [ "$RUNNER_OS" = "macOS" ]; then
-            ./dist/Sarphat.app/Contents/MacOS/Sarphat models list
-          elif [ "$RUNNER_OS" = "Windows" ]; then
-            ./dist/Sarphat/Sarphat.exe models list
-          else
-            ./dist/Sarphat/Sarphat models list
-          fi
-      - name: Archive
-        shell: bash
-        run: |
-          cd dist
-          if [ "$RUNNER_OS" = "macOS" ]; then
-            ditto -c -k --keepParent Sarphat.app "Sarphat-macos-arm64.zip"
-          elif [ "$RUNNER_OS" = "Windows" ]; then
-            7z a "Sarphat-windows-x64.zip" Sarphat
-          else
-            tar czf "Sarphat-linux-x64.tar.gz" Sarphat
-          fi
-      - uses: actions/upload-artifact@v4
-        with:
-          name: sarphat-${{ matrix.os }}
-          path: |
-            dist/*.zip
-            dist/*.tar.gz
-          if-no-files-found: error
-
-  release:
-    name: Release
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: package
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: artifacts
-          merge-multiple: true
-      - uses: softprops/action-gh-release@v2
-        with:
-          files: artifacts/*
-          draft: true

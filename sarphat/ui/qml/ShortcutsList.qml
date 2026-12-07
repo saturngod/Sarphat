@@ -30,7 +30,7 @@ ScrollView {
                 required property int index
                 property var it: sv.items[Math.floor(index / 2)]
                 text: index % 2 === 0 ? it[0] : it[1]
-                font.family: index % 2 === 0 ? "Menlo, Consolas, monospace" : Qt.application.font.family
+                font.family: index % 2 === 0 ? (Qt.platform.os === "osx" ? "Menlo" : Qt.platform.os === "windows" ? "Consolas" : "monospace") : Qt.application.font.family
                 color: index % 2 === 0 ? app.palette.accent : app.palette.text
             }
         }

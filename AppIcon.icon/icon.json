@@ -1,0 +1,40 @@
+{
+  "fill" : {
+    "linear-gradient" : [
+      "display-p3:0.25349,0.48263,0.52124,1.00000",
+      "display-p3:0.19233,0.38448,0.41593,1.00000"
+    ]
+  },
+  "groups" : [
+    {
+      "layers" : [
+        {
+          "glass" : false,
+          "image-name" : "Vibrant Rainbow Macaw Icon.png",
+          "name" : "Vibrant Rainbow Macaw Icon",
+          "position" : {
+            "scale" : 0.85,
+            "translation-in-points" : [
+              -60,
+              146
+            ]
+          }
+        }
+      ],
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.5
+      },
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.3
+      }
+    }
+  ],
+  "supported-platforms" : {
+    "circles" : [
+      "watchOS"
+    ],
+    "squares" : "shared"
+  }
+}

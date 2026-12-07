@@ -101,11 +101,12 @@ Dialog {
                                 ProgressBar { visible: c.row.downloading; Layout.fillWidth: true; value: c.row.progress }
                                 Label2 { visible: c.row.downloading; text: c.row.progressText; font.pixelSize: 11; color: app.palette.textMuted; elide: Text.ElideRight; maximumLineCount: 1; Layout.fillWidth: true }
                                 RowLayout {
-                                    PillButton { text: qsTr("▶ Listen"); onClicked: app.playSample(c.modelData) }
+                                    PillButton { text: qsTr("Listen"); iconName: "play"; onClicked: app.playSample(c.modelData) }
                                     PillButton {
                                         primary: true
                                         enabled: c.row.available && !c.row.downloading
-                                        text: c.row.installed ? (app.modelId === c.modelData ? qsTr("Selected ✓") : qsTr("Use this")) : qsTr("Download & use")
+                                        iconName: c.row.installed && app.modelId === c.modelData ? "check" : ""
+                                        text: c.row.installed ? (app.modelId === c.modelData ? qsTr("Selected") : qsTr("Use this")) : qsTr("Download & use")
                                         onClicked: {
                                             app.setOnboardingModel(c.modelData)
                                             if (!c.row.installed) app.downloadModel(c.modelData, "", [])
@@ -133,9 +134,9 @@ Dialog {
                     DropArea { id: drop; anchors.fill: parent; onDropped: (d) => { app.importBooks(d.urls); dlg.close() } }
                     ColumnLayout {
                         anchors.centerIn: parent
-                        Text { Layout.alignment: Qt.AlignHCenter; text: "📚"; font.pixelSize: 56 }
+                        Icon { Layout.alignment: Qt.AlignHCenter; iconName: "library"; size: 56; color: app.palette.textMuted }
                         Label2 { Layout.alignment: Qt.AlignHCenter; text: qsTr("Drop an EPUB here"); font.pixelSize: 17 }
-                        PillButton { Layout.alignment: Qt.AlignHCenter; text: qsTr("＋ Add books"); primary: true; onClicked: addDialog.open() }
+                        PillButton { Layout.alignment: Qt.AlignHCenter; text: qsTr("Add books"); iconName: "plus"; primary: true; onClicked: addDialog.open() }
                     }
                 }
             }

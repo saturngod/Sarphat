@@ -97,3 +97,21 @@ def test_estimate(epub3):
     rec = lib.import_book(epub3)
     e = estimate(lib, rec.id, [0, 1], "nara-mini-v1")
     assert e["chapters"] == 2 and e["audio_seconds"] > 0 and e["bytes"] > 0
+
+
+def test_export_waits_only_while_reader_plays(epub3, tmp_path):
+    """In "pause" mode the export holds while the reader is audible, says so on
+    the job, and carries on as soon as playback stops."""
+    lib, rec, eng, w = _setup(epub3)
+    playing = {"on": True}
+    exp = Exporter(lib, w, reader_playing=lambda: playing["on"], while_playing=lambda: "pause")
+    seen_waiting = []
+    exp.on_change = lambda job: seen_waiting.append(job.waiting_for_reader)
+    job = exp.enqueue(rec.id, [0], tmp_path / "out", "nara-mini-v1", VOICE, "per_chapter")
+    deadline = time.monotonic() + 5
+    while not job.waiting_for_reader and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert job.waiting_for_reader and job.progress == 0
+    playing["on"] = False
+    assert exp.wait(20) and job.status == "done", job.error
+    assert not job.waiting_for_reader and True in seen_waiting
