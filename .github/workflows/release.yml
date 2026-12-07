@@ -17,7 +17,7 @@ name: Release
 #   APPLE_APP_SPECIFIC_PASSWORD    app-specific password for that Apple ID
 #   APPLE_TEAM_ID                  10-character team ID
 # and this repository variable (must match the provisioning profile's App ID):
-#   MACOS_BUNDLE_ID                optional, defaults to org.sarphat.Sarphat
+#   MACOS_BUNDLE_ID                optional, defaults to app.myanmars.sarphat
 
 on:
   push:

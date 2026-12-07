@@ -22,7 +22,7 @@ IS_WIN = sys.platform == "win32"
 _INIT = (PKG / "__init__.py").read_text(encoding="utf-8")
 VERSION = os.environ.get("SARPHAT_VERSION") or re.search(r'__version__\s*=\s*"([^"]+)"', _INIT).group(1)
 BUILD = os.environ.get("SARPHAT_BUILD") or re.search(r"__build__\s*=\s*(\d+)", _INIT).group(1)
-BUNDLE_ID = os.environ.get("SARPHAT_BUNDLE_ID") or "org.sarphat.Sarphat"
+BUNDLE_ID = os.environ.get("SARPHAT_BUNDLE_ID") or "app.myanmars.sarphat"
 
 datas = [
     (str(PKG / "ui" / "qml"), "sarphat/ui/qml"),

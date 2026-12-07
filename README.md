@@ -113,7 +113,7 @@ The macOS DMG is signed with a Developer ID certificate, optionally with a provi
 | `APPLE_ID` | secret | the Apple ID email used for notarization |
 | `APPLE_APP_SPECIFIC_PASSWORD` | secret | an app-specific password from account.apple.com |
 | `APPLE_TEAM_ID` | secret | the 10-character team ID |
-| `MACOS_BUNDLE_ID` | variable, optional | the bundle ID, which must match the profile's App ID; defaults to `org.sarphat.Sarphat` |
+| `MACOS_BUNDLE_ID` | variable, optional | the bundle ID, which must match the profile's App ID; defaults to `app.myanmars.sarphat` |
 
 [`scripts/macos_sign.sh`](scripts/macos_sign.sh) embeds the profile as `Contents/embedded.provisionprofile`, adds its application and team identifiers to [`packaging/entitlements.plist`](packaging/entitlements.plist), and signs the bundle inside-out with the hardened runtime.
 
