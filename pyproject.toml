@@ -1,6 +1,6 @@
 [project]
 name = "sarphat"
-version = "0.1.0"
+version = "0.2.0"
 description = "Read EPUBs aloud in Burmese with Howard 0.6B or Nara Mini v1, and export MP3 audiobooks."
 readme = "README.md"
 requires-python = ">=3.12,<3.14"
