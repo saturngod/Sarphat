@@ -261,13 +261,15 @@ Rectangle {
                             required property bool current
                             width: ListView.view.width
                             height: 36
+                            topPadding: 0
+                            bottomPadding: 0
                             onClicked: app.openChapter(index)
                             Accessible.name: title
                             contentItem: RowLayout {
                                 spacing: 10
-                                Label2 { text: (chRow.index + 1) + "."; color: app.palette.textMuted; font.pixelSize: 12; Layout.preferredWidth: 28; horizontalAlignment: Text.AlignRight; font.features: { "tnum": 1 } }
-                                Label2 { Layout.fillWidth: true; text: chRow.title; elide: Text.ElideRight; maximumLineCount: 1; wrapMode: Text.NoWrap; color: chRow.current ? app.palette.accent : app.palette.text; font.weight: chRow.current ? Font.DemiBold : Font.Normal }
-                                Icon { visible: chRow.current; iconName: "audio-lines"; size: 14; color: app.palette.accent }
+                                Label2 { text: (chRow.index + 1) + "."; color: app.palette.textMuted; font.pixelSize: 12; Layout.preferredWidth: 28; Layout.fillHeight: true; horizontalAlignment: Text.AlignRight; verticalAlignment: Text.AlignVCenter; lineHeight: 1.0; font.features: { "tnum": 1 } }
+                                Label2 { Layout.fillWidth: true; Layout.fillHeight: true; text: chRow.title; elide: Text.ElideRight; maximumLineCount: 1; wrapMode: Text.NoWrap; verticalAlignment: Text.AlignVCenter; lineHeight: 1.0; color: chRow.current ? app.palette.accent : app.palette.text; font.weight: chRow.current ? Font.DemiBold : Font.Normal }
+                                Icon { visible: chRow.current; iconName: "audio-lines"; size: 14; color: app.palette.accent; Layout.alignment: Qt.AlignVCenter }
                             }
                             background: Item {
                                 Rectangle { anchors.fill: parent; radius: 6; color: app.palette.surface2; visible: chRow.hovered && !chRow.current }

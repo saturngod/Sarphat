@@ -13,6 +13,13 @@ Item {
     function openContents(tab) { contents.tab = tab; contents.open() }
     function toggleContents() { contents.opened ? contents.close() : contents.open() }
     function closeOverlays() { contents.close(); appearance.close(); voicePop.close() }
+    // Popups live on the window overlay, not inside this page, so hiding the page
+    // (back to Library) leaves them on screen. Close them when the page hides; a
+    // pinned contents drawer comes back when the reader is shown again.
+    onVisibleChanged: {
+        if (!visible) { closeOverlays(); segMenu.close(); noteDialog.close() }
+        else if (contents.pinned) contents.open()
+    }
     // Open a popover next to the button that opened it, kept inside the window.
     // Positions are computed at open time: a mapToItem() binding is evaluated
     // once before layout and would leave the popover off-screen.
@@ -61,6 +68,32 @@ Item {
         onLoadingChanged: (request) => { if (request.status === WebEngineView.LoadSucceededStatus) page.pushTopInset() }
         onContextMenuRequested: (request) => { request.accepted = true }
         Component.onCompleted: channel.registerObject("bridge", app.pageBridge)
+        onWidthChanged: page.coverForResize()
+        onHeightChanged: page.coverForResize()
+    }
+
+    // While Chromium re-renders at a new size, WebEngineView shows its old
+    // frame with black around it. Cover it with the page colour until the page
+    // reports a frame at the new size (or a fallback timeout).
+    function coverForResize() {
+        if (!web.visible || web.loading || web.width <= 0 || web.height <= 0) return
+        resizeCover.opacity = 1
+        revealTimer.stop()
+        coverFallback.restart()
+    }
+    Timer { id: revealTimer; interval: 60; onTriggered: { coverFallback.stop(); resizeCover.opacity = 0 } }
+    Timer { id: coverFallback; interval: 2500; onTriggered: revealTimer.restart() }
+    Connections {
+        target: app.pageBridge
+        function onPaintedSig() { if (resizeCover.opacity > 0) revealTimer.restart() }
+    }
+    Rectangle {
+        id: resizeCover
+        anchors.fill: web
+        color: app.palette.bg
+        opacity: 0
+        visible: opacity > 0
+        Behavior on opacity { enabled: resizeCover.opacity > 0; NumberAnimation { duration: 120 } }
     }
 
     Connections {
@@ -71,14 +104,11 @@ Item {
         function onPlaybackChanged() { if (app.playState !== "playing") page.chromeVisible = true }
     }
 
-    // Mouse movement anywhere brings the chrome back.
-    MouseArea {
-        anchors.fill: parent
-        hoverEnabled: true
-        acceptedButtons: Qt.NoButton
-        propagateComposedEvents: true
-        onPositionChanged: page.poke()
-        z: 10
+    // Mouse movement anywhere brings the chrome back. A HoverHandler, not a
+    // MouseArea on top: a hover-enabled MouseArea swallows hover, so buttons
+    // under it never become `hovered` and their tooltips never show.
+    HoverHandler {
+        onPointChanged: page.poke()
     }
 
     // ---- Top bar --------------------------------------------------------------

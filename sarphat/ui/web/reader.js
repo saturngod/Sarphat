@@ -202,6 +202,13 @@
       bridge.contextMenu(parseInt(s.getAttribute("data-seg"), 10), e.screenX, e.screenY, window.getSelection().toString());
     }
   });
+  // After a resize, tell Qt once a frame at the new size has been drawn, so
+  // the cover hiding Chromium's stale/black frame can be lifted.
+  window.addEventListener("resize", function () {
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () { if (bridge) bridge.painted(); });
+    });
+  });
   document.addEventListener("keydown", function (e) { if (bridge) bridge.key(e.key, e.shiftKey, e.ctrlKey || e.metaKey); });
 
   window.sarphat = { setSegments: setSegments, setCurrent: setCurrent, scrollTo: scrollTo, applyTheme: applyTheme, setScroll: setScroll, turnPage: turnPage };

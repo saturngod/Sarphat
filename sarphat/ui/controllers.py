@@ -162,6 +162,7 @@ class ReaderBridge(QObject):
     readySig = Signal()
     keySig = Signal(str, bool, bool)
     alignmentSig = Signal(int, int)
+    paintedSig = Signal()
 
     @Slot(int)
     def segmentClicked(self, n):  # noqa: N802
@@ -194,6 +195,11 @@ class ReaderBridge(QObject):
     @Slot(int, int)
     def alignment(self, matched, total):
         self.alignmentSig.emit(matched, total)
+
+    @Slot()
+    def painted(self):
+        """The page has drawn a frame at its current size (after a resize)."""
+        self.paintedSig.emit()
 
 
 class AppController(QObject):
