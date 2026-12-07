@@ -1,0 +1,49 @@
+/* Base book stylesheet. Theme and typography arrive as CSS variables from Python. */
+:root {
+  --bg: #ffffff; --text: #1b1f1f; --textMuted: #5b6566; --accent: #1f6f78;
+  --highlight: rgba(31, 111, 120, 0.18); --highlightBar: #1f6f78;
+  --font: "Noto Sans Myanmar", "Padauk", "Myanmar Text", sans-serif;
+  --size: 20px; --lineHeight: 2.0; --paraSpacing: 0.8em; --margin: 56px; --column: 38em;
+}
+html { background: var(--bg); color: var(--text); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; padding: 48px var(--margin) 96px; background: var(--bg); color: var(--text);
+  font-family: var(--font); font-size: var(--size); line-height: var(--lineHeight);
+  text-rendering: optimizeLegibility; font-kerning: normal;
+}
+#sp-page { max-width: var(--column); margin: 0 auto; }
+body:not(.sp-publisher-font) #sp-page, body:not(.sp-publisher-font) #sp-page * {
+  font-family: var(--font) !important; line-height: var(--lineHeight) !important; color: inherit;
+  background-color: transparent;
+}
+#sp-page p { margin: 0 0 var(--paraSpacing); text-indent: 0; }
+body.sp-justify #sp-page p { text-align: justify; }
+#sp-page h1, #sp-page h2, #sp-page h3 { line-height: 1.6 !important; margin: 1.2em 0 0.6em; }
+#sp-page img, #sp-page svg { max-width: 100%; height: auto; display: block; margin: 1em auto; }
+#sp-page blockquote { margin: 1em 0; padding-left: 1em; border-left: 3px solid var(--textMuted); color: var(--textMuted); }
+#sp-page a { color: var(--accent); text-decoration: none; }
+
+.sp-seg { border-radius: 4px; transition: background-color 200ms ease-out, box-shadow 200ms ease-out; cursor: pointer; }
+.sp-seg:hover { text-decoration: underline; text-decoration-color: var(--textMuted); text-underline-offset: 0.35em; }
+.sp-seg.sp-current {
+  background: var(--highlight);
+  /* never colour alone: a bar marker on the left edge */
+  box-shadow: -4px 0 0 0 var(--highlightBar);
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+body.sp-dim.sp-reading #sp-page { color: var(--textMuted); }
+body.sp-dim.sp-reading .sp-seg.sp-current { color: var(--text); }
+body.sp-reduce-motion .sp-seg { transition: none; }
+.sp-hl-yellow { background: rgba(255, 214, 10, 0.35); }
+.sp-hl-green { background: rgba(52, 199, 89, 0.30); }
+.sp-hl-blue { background: rgba(10, 132, 255, 0.25); }
+.sp-hl-pink { background: rgba(255, 55, 135, 0.25); }
+
+/* Paginated layouts: CSS columns, horizontal paging */
+body.sp-layout-one, body.sp-layout-two { height: 100vh; overflow-y: hidden; overflow-x: auto; padding-top: 32px; padding-bottom: 32px; box-sizing: border-box; scrollbar-width: none; }
+body.sp-layout-one::-webkit-scrollbar, body.sp-layout-two::-webkit-scrollbar { display: none; }
+body.sp-layout-one #sp-page, body.sp-layout-two #sp-page {
+  max-width: none; height: calc(100vh - 64px); column-fill: auto; column-gap: calc(var(--margin) * 2);
+}
+body.sp-layout-one #sp-page { column-width: calc(100vw - var(--margin) * 2); }
+body.sp-layout-two #sp-page { column-count: 2; column-width: auto; width: calc(100vw - var(--margin) * 2); }
