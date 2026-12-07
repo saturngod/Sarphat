@@ -2,8 +2,6 @@
 
 Read EPUB books aloud in Burmese and export them as MP3 audiobooks. Runs on macOS, Windows and Linux. The voice models run locally after a one-time download.
 
-Sarphat is the cross-platform Python port of the SwiftUI app SagarGyi (see [PYTHON_PORT_PLAN.md](PYTHON_PORT_PLAN.md)).
-
 - **Read along:** the sentence being spoken is highlighted on the book page, which follows the audio.
 - **Two voice models:**
   - **Nara Mini v1** (ONNX, fast on any CPU, Burmese only, 4 voices)
@@ -88,10 +86,13 @@ The macOS build is about 1 GB, mostly Qt WebEngine and the MLX Metal libraries. 
 
 Pushing a `v*` tag runs [the release workflow](.github/workflows/release.yml), which builds every platform and publishes a GitHub release with the files below. A tag with a hyphen (`v0.2.0-beta.1`) becomes a pre-release.
 
+[`scripts/release.sh`](scripts/release.sh) bumps the version (`pyproject.toml`, `sarphat/__init__.py`, `uv.lock`) and the build number (`__build__`, the macOS `CFBundleVersion`), commits, tags `v<version>` and pushes:
+
 ```bash
-git tag v0.2.0
-git push origin v0.2.0
+scripts/release.sh patch      # or minor, major, or an explicit 0.3.0-beta.1
 ```
+
+`--build N` sets the build number, `--no-push` stops before pushing, `--dry-run` only prints the plan. The release workflow fails if the tag does not match `__version__`.
 
 | Platform | File |
 |---|---|

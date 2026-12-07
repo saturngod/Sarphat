@@ -67,9 +67,16 @@ jobs:
         shell: bash
         run: |
           version="${GITHUB_REF_NAME#v}"
+          code_version="$(sed -nE 's/^__version__ = "([^"]+)"/\1/p' sarphat/__init__.py)"
+          build="$(sed -nE 's/^__build__ = ([0-9]+)/\1/p' sarphat/__init__.py)"
+          if [ "$version" != "$code_version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match __version__ $code_version in sarphat/__init__.py (use scripts/release.sh)"
+            exit 1
+          fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "SARPHAT_VERSION=$version" >> "$GITHUB_ENV"
-          echo "Building Sarphat $version for ${{ matrix.name }}"
+          echo "SARPHAT_BUILD=${build:-1}" >> "$GITHUB_ENV"
+          echo "Building Sarphat $version (build ${build:-1}) for ${{ matrix.name }}"
 
       - uses: astral-sh/setup-uv@v5
         with:

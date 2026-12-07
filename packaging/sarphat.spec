@@ -19,9 +19,9 @@ IS_MAC = sys.platform == "darwin"
 IS_WIN = sys.platform == "win32"
 
 # Release builds set these (see .github/workflows/release.yml); local builds use the defaults.
-VERSION = os.environ.get("SARPHAT_VERSION") or re.search(
-    r'__version__\s*=\s*"([^"]+)"', (PKG / "__init__.py").read_text(encoding="utf-8")
-).group(1)
+_INIT = (PKG / "__init__.py").read_text(encoding="utf-8")
+VERSION = os.environ.get("SARPHAT_VERSION") or re.search(r'__version__\s*=\s*"([^"]+)"', _INIT).group(1)
+BUILD = os.environ.get("SARPHAT_BUILD") or re.search(r"__build__\s*=\s*(\d+)", _INIT).group(1)
 BUNDLE_ID = os.environ.get("SARPHAT_BUNDLE_ID") or "org.sarphat.Sarphat"
 
 datas = [
@@ -103,7 +103,7 @@ if IS_MAC:
         bundle_identifier=BUNDLE_ID,
         info_plist={
             "CFBundleShortVersionString": VERSION,
-            "CFBundleVersion": VERSION,
+            "CFBundleVersion": BUILD,
             "LSMinimumSystemVersion": "13.0",
             "NSMicrophoneUsageDescription": "Sarphat records a short clip when you add your own voice.",
             "NSHighResolutionCapable": True,
