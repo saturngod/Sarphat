@@ -1,0 +1,36 @@
+{
+ "title": "စမ်းသပ် Book",
+ "author": "ဦးစာရေး",
+ "identifier": "urn:uuid:test-1",
+ "language": "my",
+ "cover_path": "OEBPS/img/cover.png",
+ "opf_path": "OEBPS/content.opf",
+ "zawgyi_converted": false,
+ "chapters": [
+  {
+   "id": 0,
+   "title": "စာကိုယ်",
+   "text": "စာကိုယ် စမ်းသပ်ချက်\nမင်္ဂလာပါ။ နေကောင်းလား။\nကျွန်တော်သည် ရန်ကုန်မြို့တွင် နေထိုင်ပါသည်။ မနက်တိုင်း လမ်းလျှောက်ပြီး ကော်ဖီသောက်ပါသည်။\nသူမသည် စာအုပ်ဆိုင်သို့ သွားပြီး စာအုပ်များကို ဝယ်ယူခဲ့သောကြောင့် အိမ်သို့ နောက်ကျမှ ပြန်ရောက်ခဲ့ပြီး ညစာကို တစ်ယောက်တည်း စားခဲ့ရသော်လည်း ပျော်ရွှင်နေခဲ့သည်။\n“ငါ မသွားချင်ဘူး။” လို့ သူက ပြောတယ်။\n\"I am fine,\" she said. \"Are you?\"\nMr. Smith went to Washington. He met Dr. Jones at 3 p.m. They talked about the U.S.A. and its history.\nJ. K. Rowling wrote many books, e.g. Harry Potter. It sold well, etc. Then she rested.\nမြန်မာနိုင်ငံ၏ မြို့တော်မှာ နေပြည်တော် ဖြစ်ပြီး အကြီးဆုံးမြို့မှာ ရန်ကုန် ဖြစ်သည်၊ မန္တလေးသည် ဒုတိယအကြီးဆုံးမြို့ ဖြစ်သည်။\nဆရာက ကျောင်းသားများအား စာမေးပွဲအတွက် ကြိုးစားရန်၊ အချိန်မှန်မှန် အိပ်ရန်နှင့် အစားအသောက်ကို ဂရုစိုက်ရန် မှာကြားခဲ့သည်။\nဒီနေ့ ရာသီဥတု သိပ်ကောင်းတယ် ဒါကြောင့် ပန်းခြံကို သွားပြီး လမ်းလျှောက်ကြမယ် ပြီးရင် ထမင်းဆိုင်မှာ ထမင်းစားကြမယ် ညနေကျရင် အိမ်ပြန်ကြမယ်။\nသူသည်အလွန်ရှည်လျားသောစာကြောင်းတစ်ကြောင်းကိုနေရာလွတ်မပါဘဲရေးသားထားသောကြောင့်ဖတ်ရခက်ခဲသော်လည်းဆက်လက်ဖတ်ရှုရန်ကြိုးစားခဲ့ပြီးနောက်ဆုံးတွင်နားလည်သွားခဲ့သည်။\nThe quick brown fox jumps over the lazy dog, and then it runs away into the forest where nobody can find it, not even the hunters with their dogs and horses.\nBBC သတင်းအရ NLD ပါတီသည် ရွေးကောက်ပွဲတွင် အနိုင်ရခဲ့သည်။\nစျေးနှုန်းမှာ ၁၂,၅၀၀ ကျပ် ဖြစ်ပြီး ၂၀၂၄ ခုနှစ်တွင် ၁၅% တက်ခဲ့သည်။\nWhat? Really! Yes… I think so.\nဦးအောင်ကျော်က “မနက်ဖြန် လာခဲ့ပါ” ဟု ပြောသည်။ သို့သော် ကျွန်တော် မလာနိုင်ခဲ့ပါ။\nVol. 3 of the series, ch. 12, pp. 45-67 covers it. See fig. 2 for details.",
+   "files": [
+    "OEBPS/text/corpus.xhtml"
+   ]
+  },
+  {
+   "id": 1,
+   "title": "အခန်း ပထမ",
+   "text": "အခန်း ၁\nမင်္ဂလာပါ။ နေကောင်းလား။\nMr. Smith went to Washington & met Dr. Jones.\nSecond line here.\nဆက်လက်ဖော်ပြချက်။",
+   "files": [
+    "OEBPS/text/ch1.xhtml",
+    "OEBPS/text/ch1 b.xhtml"
+   ]
+  },
+  {
+   "id": 2,
+   "title": "Chapter Two",
+   "text": "Chapter “Two”\nကျွန်တော်သည် ရန်ကုန်မြို့တွင် နေထိုင်ပါသည်။",
+   "files": [
+    "OEBPS/text/ch2.xhtml"
+   ]
+  }
+ ]
+}

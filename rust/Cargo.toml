@@ -1,0 +1,32 @@
+[workspace]
+resolver = "2"
+members = ["crates/sarphat-core", "crates/sarphat-cli"]
+exclude = ["spikes"]
+
+[workspace.package]
+version = "1.0.0-alpha.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+
+[workspace.dependencies]
+sarphat-core = { path = "crates/sarphat-core" }
+anyhow = "1"
+thiserror = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+regex = "1"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+unicode-normalization = "0.1"
+unicode-segmentation = "1"
+unicode-properties = { version = "0.1", default-features = false, features = ["general-category"] }
+percent-encoding = "2"
+dirs = "6"
+tempfile = "3"
+uuid = { version = "1", features = ["v4"] }
+icu_segmenter = "2"
+indexmap = { version = "2", features = ["serde"] }
+clap = { version = "4", features = ["derive"] }
+
+[profile.release]
+strip = true

@@ -1,0 +1,26 @@
+[package]
+name = "sarphat-core"
+description = "Sarphat core: EPUB, Burmese text, library and settings (no UI)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+regex.workspace = true
+zip.workspace = true
+unicode-normalization.workspace = true
+unicode-segmentation.workspace = true
+unicode-properties.workspace = true
+percent-encoding.workspace = true
+dirs.workspace = true
+tempfile.workspace = true
+uuid.workspace = true
+icu_segmenter.workspace = true
+indexmap.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

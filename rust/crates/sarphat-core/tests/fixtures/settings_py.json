@@ -1,0 +1,41 @@
+{
+  "model_id": "nara-mini-v1",
+  "backend": "",
+  "voices": {
+    "nara-mini-v1": "thazin",
+    "howard-0.6b": "male"
+  },
+  "previous_voices": {},
+  "speed": 1.25,
+  "microphone": "",
+  "paragraph_pause": "normal",
+  "howard_quant": "Q8_0",
+  "follow_along": true,
+  "sleep_minutes": 0,
+  "ui_language": "",
+  "theme": "auto",
+  "font": "Noto Sans Myanmar",
+  "font_size": 20,
+  "line_height": 2.0,
+  "paragraph_spacing": 0.8,
+  "margins": "normal",
+  "justify": false,
+  "layout": "scroll",
+  "dim_rest": false,
+  "bitrate": 64,
+  "export_output": "per_chapter",
+  "export_while_playing": "pause",
+  "export_folder": "",
+  "background_listening": false,
+  "onboarded": false,
+  "measured_rtf": {
+    "howard-0.6b/gguf": 0.398,
+    "nara-mini-v1/onnx": 0.05
+  },
+  "window": [
+    10,
+    20,
+    900,
+    700
+  ]
+}

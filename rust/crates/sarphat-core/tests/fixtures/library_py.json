@@ -1,0 +1,36 @@
+[
+  {
+    "id": "6e204c5b38ab4bc292854f0a8f24b2f3",
+    "title": "စမ်းသပ် Book",
+    "author": "ဦးစာရေး",
+    "identifier": "urn:uuid:test-1",
+    "chapter_titles": [
+      "အခန်း ပထမ",
+      "Chapter Two"
+    ],
+    "last_chapter": 1,
+    "last_segment": 3,
+    "last_scroll": 0.25,
+    "added": 1765170000.5,
+    "last_opened": 1765179999.25,
+    "finished": false,
+    "exported": {
+      "0": "/tmp/x.mp3"
+    },
+    "bookmarks": [
+      {
+        "chapter": 1,
+        "segment": 2,
+        "text": "မင်္ဂလာ \"hi\"",
+        "note": "",
+        "color": "yellow",
+        "created": 1765180000.123456
+      }
+    ],
+    "english_words": "spell",
+    "chapter_chars": [
+      113,
+      57
+    ]
+  }
+]

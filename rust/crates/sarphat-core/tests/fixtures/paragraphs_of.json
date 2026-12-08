@@ -1,0 +1,54 @@
+[
+ {
+  "text": "a\nb",
+  "paragraphs": [
+   "a",
+   "b"
+  ]
+ },
+ {
+  "text": "a\r\nb\rc",
+  "paragraphs": [
+   "a",
+   "b",
+   "c"
+  ]
+ },
+ {
+  "text": "a\u000bb\fc",
+  "paragraphs": [
+   "a",
+   "b",
+   "c"
+  ]
+ },
+ {
+  "text": "a\u001cb\u001dc\u001ed",
+  "paragraphs": [
+   "a",
+   "b",
+   "c",
+   "d"
+  ]
+ },
+ {
+  "text": "ab c d",
+  "paragraphs": [
+   "a",
+   "b",
+   "c",
+   "d"
+  ]
+ },
+ {
+  "text": " x \n\n y ",
+  "paragraphs": [
+   "x",
+   "y"
+  ]
+ },
+ {
+  "text": "",
+  "paragraphs": []
+ }
+]

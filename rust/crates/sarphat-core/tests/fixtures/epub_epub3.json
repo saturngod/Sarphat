@@ -1,0 +1,28 @@
+{
+ "title": "စမ်းသပ် Book",
+ "author": "ဦးစာရေး",
+ "identifier": "urn:uuid:test-1",
+ "language": "my",
+ "cover_path": "OEBPS/img/cover.png",
+ "opf_path": "OEBPS/content.opf",
+ "zawgyi_converted": false,
+ "chapters": [
+  {
+   "id": 0,
+   "title": "အခန်း ပထမ",
+   "text": "အခန်း ၁\nမင်္ဂလာပါ။ နေကောင်းလား။\nMr. Smith went to Washington & met Dr. Jones.\nSecond line here.\nဆက်လက်ဖော်ပြချက်။",
+   "files": [
+    "OEBPS/text/ch1.xhtml",
+    "OEBPS/text/ch1 b.xhtml"
+   ]
+  },
+  {
+   "id": 1,
+   "title": "Chapter Two",
+   "text": "Chapter “Two”\nကျွန်တော်သည် ရန်ကုန်မြို့တွင် နေထိုင်ပါသည်။",
+   "files": [
+    "OEBPS/text/ch2.xhtml"
+   ]
+  }
+ ]
+}

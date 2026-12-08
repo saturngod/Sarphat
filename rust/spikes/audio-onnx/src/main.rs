@@ -59,25 +59,30 @@ fn play(path: &Path, allow_no_device: bool) -> Result<()> {
 
     let host = cpal::default_host();
     println!("host: {:?}", host.id());
-    let Some(device) = host.default_output_device() else {
-        if allow_no_device {
-            println!("no output device (allowed). AUDIO OK");
-            return Ok(());
+    match open_and_play(&host, mono, spec.sample_rate) {
+        Err(e) if allow_no_device => {
+            // CI: Linux runners list ALSA's "default" device but have no sound card behind it.
+            println!("no usable output device ({e:#}) (allowed). AUDIO OK");
+            Ok(())
         }
-        bail!("no output device");
-    };
+        r => r,
+    }
+}
+
+fn open_and_play(host: &cpal::Host, mono: Vec<f32>, wav_rate: u32) -> Result<()> {
+    let Some(device) = host.default_output_device() else { bail!("no output device") };
     let cfg = device.default_output_config()?;
     println!("device: {:?}, default config {:?}", device.description().map(|d| d.name().to_string()), cfg);
 
     // Ask for the model rate (24 kHz) first; fall back to the device default and
     // resample linearly (the real player uses rubato).
-    let want = cpal::SampleRate::from(spec.sample_rate);
+    let want = cpal::SampleRate::from(wav_rate);
     let supports_native = device
         .supported_output_configs()?
         .any(|c| c.sample_format() == cpal::SampleFormat::F32 && c.min_sample_rate() <= want && want <= c.max_sample_rate());
-    let (rate, channels) = if supports_native { (spec.sample_rate, cfg.channels()) } else { (u32::from(cfg.sample_rate()), cfg.channels()) };
+    let (rate, channels) = if supports_native { (wav_rate, cfg.channels()) } else { (u32::from(cfg.sample_rate()), cfg.channels()) };
     println!("opening stream at {rate} Hz ({}), {channels} ch", if supports_native { "native" } else { "resampled" });
-    let step = spec.sample_rate as f64 / rate as f64;
+    let step = wav_rate as f64 / rate as f64;
     let total = (mono.len() as f64 / step) as usize;
     let pos = Arc::new(AtomicUsize::new(0));
     let p2 = pos.clone();

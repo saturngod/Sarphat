@@ -26,10 +26,32 @@ Spike code is in `rust/spikes/` (throwaway). CI for the other targets is in `.gi
 | B2. GPUI `list` scrolling | `scroll_to_reveal_item` counts unmeasured items as zero height, so a jump far ahead lands short (aimed at paragraph 323, showed about 10–28). List items are also cached, so a changed highlight needs `splice` | Use `ListState::scroll_to(ListOffset { item_ix, .. })`, which is item-based, for far jumps, and `scroll_to_reveal_item` for near ones. `splice` the old and new paragraph when the highlight moves. Verified at segment 705 of 1560 |
 | **C. `ort` + `cpal`**: `audio-onnx` | macOS: ONNX Runtime (rc.15, prebuilt, linked statically) runs a test model and loads the real Nara `shoon` encoder (1.3 s) and decoder (2.7 s). cpal plays through CoreAudio. The device has no 24 kHz F32 mode, so the stream opens at 48 kHz and needs resampling. Release binary 18.7 MB. **Thin LTO breaks the link** (`___isPlatformVersionAtLeast` undefined, from the static ORT) | Confirms `rubato` is needed in the player. LTO stays off until it is fixed by linking `clang_rt` or using ORT `load-dynamic`. **Windows x64/arm64 and Linux x64/arm64 are still unverified**: they run when the spike workflow runs |
 
+**CI on the other targets** (spike workflow, first run): Windows x64 and **Windows arm64 pass every step**. That covers ORT's prebuilt binaries running a model, cpal (WASAPI), and the GPUI and ICU4X build. On Linux x64 and arm64, ORT runs, but the audio step failed: the runners list ALSA's `default` device with no sound card behind it, so the stream cannot open. The spike now treats that as "no device", and the Linux GPUI build result comes with the next run. macOS was still queued.
+
 Still open from Phase 0:
 1. **Listen** to the A/B file and decide whether Q4_K_M sounds as good as MLX. Optionally download Q8_0 and run `uv run python rust/spikes/bench_howard.py --quants Q4_K_M,Q8_0`.
-2. Push `rust-rewrite` so the spike workflow builds and runs on the 4 other targets. Fix any gaps (ORT prebuilt on windows-arm64, GPUI on Windows/Linux arm64).
+2. Linux GPUI build, and the macOS CI job, on the next spike run.
 3. Click-to-segment, and the GPUI reader on Windows (DirectWrite) and Linux (cosmic-text), checked by hand.
+
+## 0.1 Phase 1 status (core text and data)
+
+Done in `rust/crates/sarphat-core` and `rust/crates/sarphat-cli`, checked by `cargo test` against fixtures generated from the Python code (`rust/tools/gen_parity_fixtures.py`):
+
+| Module | Parity |
+|---|---|
+| `paths` | Same data and cache folders as platformdirs (test per OS), `SARPHAT_HOME`, atomic JSON writes |
+| `settings` | Same keys, defaults and order. A file written by Python 0.2.0 round-trips **byte for byte**; unknown keys are kept |
+| `library` | Import, duplicates, positions, exports, bookmarks, remove. Python's `library.json` round-trips **byte for byte** |
+| `epub` | Identical extraction (metadata, chapter titles, files, text) for the test books **and two real library books** (local-only check, as the books can't be committed) |
+| `text::splitter` | Identical spans and segments to Python in syllable mode (corpus × 3 limits, merge on and off). ICU mode matches the Swift golden file except line 7, which is also a reviewed difference in Python |
+| `text::zawgyi` | myanmartools detector ported. Probabilities match to 1e-12 |
+| CLI | `sarphat split` (output identical to Python with `SARPHAT_NO_ICU=1`) and `sarphat epub` (info or chapter text) |
+
+Decisions made on the way:
+- **Word breaks: ICU4X dictionary mode, filtered to syllable boundaries.** The LSTM model (`new_auto`) splits real words: မှာ|ကြား ("instruct") made the splitter break after မှာ as if it were a particle. Dictionary mode gets these words right but once broke inside a syllable (တစ်ကြော|င်း), hence the filter. The reader's line breaking (§5) should use the same setup.
+- **Zawgyi → Unicode conversion is not ported yet**, only detection. That matches what 0.2.0 does in packaged builds, which ship without PyICU. A rule-based converter is still to do.
+
+Not done: `paragraphs_from_html` returns plain paragraphs only. The block model for the reader (§5) comes with the reader work.
 
 ## 1. What exists today (scope to port)
 
@@ -219,7 +241,7 @@ The Rust work lives in `rust/` on a `rust-rewrite` branch and is merged at Phase
 | Phase | Work | Done when |
 |---|---|---|
 | **0. Spikes** (≈1 wk) | (a) MLX vs GGUF-Metal benchmark (§3.3). (b) GPUI reader: Burmese shaping, highlight, scrolling, click. (c) `ort` + `cpal` on all 5 targets | Results in §0. Open items listed there |
-| **1. Core text and data** | `paths`, `settings`, `library`, `epub`, `normalize`, `burmese_words`, `splitter`; `sarphat split` CLI | Splitter golden + EPUB snapshots + 0.2.0 JSON round-trip pass |
+| **1. Core text and data** ✅ | `paths`, `settings`, `library`, `epub`, `normalize`, `burmese_words`, `splitter`; `sarphat split` CLI | Splitter golden + EPUB snapshots + 0.2.0 JSON round-trip pass. Done; see §0.1 (Zawgyi conversion still open) |
 | **2. Engines and download** | catalog, downloader, worker, Nara (frontend + ONNX), Howard GGUF Phase 1 (subprocess); `sarphat models …` and `sarphat speak` | `speak` produces matching Nara audio; Howard GGUF works through the server |
 | **3. Audio, reader, exporter** | cpal player + WSOLA, reader state machine, exporter, MP3/ID3, voice clips; `sarphat export` | `export book.epub --single-file` gives chapters and tags that match the Python build; reader tests pass with `FakeEngine` |
 | **4. App shell** | GPUI app state and views, native reader page (§5), all screens, i18n (en/my), media keys, shortcuts, onboarding, model screen | Feature-parity checklist (§10) passes by hand on all 3 OSes |
