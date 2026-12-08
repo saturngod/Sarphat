@@ -387,6 +387,50 @@ impl SarphatApp {
                     .child(tf("Not available on this computer: %1", &[&why])),
             );
         }
+        // backend choice, when more than one can run here (Howard on Apple silicon: GGUF or MLX)
+        let runnable: Vec<&'static str> = spec.backend_names().filter(|b| backend_available(b).0).collect();
+        if runnable.len() > 1 {
+            let mut chips = div().flex().flex_wrap().gap(px(8.)).pt(px(8.));
+            for b in runnable {
+                let on = b == backend;
+                let got = download::is_installed(spec, b, None);
+                let hover = p.surface;
+                chips = chips.child(
+                    div()
+                        .id(eid(&format!("backend-{mid}"), b))
+                        .flex()
+                        .items_center()
+                        .gap(px(6.))
+                        .h(px(32.))
+                        .px(px(12.))
+                        .rounded(px(16.))
+                        .border_1()
+                        .border_color(if on { p.accent } else { p.border })
+                        .bg(if on { p.accent.opacity(0.10) } else { p.bg })
+                        .when(!on, |d| d.hover(move |s| s.bg(hover)))
+                        .cursor_pointer()
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.settings.backend = b.into();
+                            this.save_settings();
+                            this.chosen.remove(mid); // download choices differ per backend
+                            if this.settings.model_id == mid {
+                                this.select_model(mid, true);
+                            }
+                            cx.notify()
+                        }))
+                        .when(on, |d| d.child(icon("check", 14., p.accent)))
+                        .child(
+                            div()
+                                .text_size(px(13.))
+                                .font_weight(FontWeight::MEDIUM)
+                                .text_color(if on { p.accent } else { p.text })
+                                .child(b.to_uppercase()),
+                        )
+                        .child(muted(if got { t("Installed") } else { t("Not downloaded") }, p)),
+                );
+            }
+            card = card.child(caption(t("Engine"), p).pt(px(18.))).child(chips);
+        }
         // voices / quality chips
         if !groups.is_empty() {
             let mut chips = div().flex().flex_wrap().gap(px(8.)).pt(px(8.));

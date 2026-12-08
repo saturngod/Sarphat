@@ -14,7 +14,7 @@ use sarphat_core::{
     paths,
 };
 
-use crate::{howard::HowardGgufEngine, nara::frontend::EnglishWords, nara::NaraEngine};
+use crate::{howard::HowardGgufEngine, howard_mlx::HowardMlxEngine, nara::frontend::EnglishWords, nara::NaraEngine};
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum EngineError {
@@ -126,19 +126,28 @@ pub fn backend_available(backend: &str) -> (bool, String) {
                 },
             )
         }
-        "mlx" => (false, "MLX is not used by this version; use the GGUF backend.".into()),
+        "mlx" => {
+            if !cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+                (false, "MLX needs a Mac with Apple silicon.".into())
+            } else if crate::howard_mlx::find_server().is_some() {
+                (true, String::new())
+            } else {
+                (false, "The MLX runtime is not installed (scripts/build_mlx_server.sh).".into())
+            }
+        }
         other => (false, format!("Unknown backend {other}")),
     }
 }
 
-/// gguf for Howard, onnx for Nara; installed backends first; `SARPHAT_BACKEND` overrides.
+/// gguf for Howard (faster than MLX on Apple silicon, and on every OS), onnx for Nara;
+/// installed backends first; `SARPHAT_BACKEND` overrides.
 pub fn best_backend(spec: &ModelSpec) -> Option<&'static str> {
     if let Ok(forced) = std::env::var("SARPHAT_BACKEND") {
         if let Some(b) = spec.backend_names().find(|b| *b == forced) {
             return Some(b);
         }
     }
-    let candidates: Vec<&'static str> = ["mlx", "gguf", "onnx"]
+    let candidates: Vec<&'static str> = ["gguf", "mlx", "onnx"]
         .into_iter()
         .filter_map(|b| spec.backend_names().find(|x| *x == b))
         .filter(|b| backend_available(b).0)
@@ -195,6 +204,7 @@ pub fn create_engine(key: &ModelKey) -> Result<Box<dyn Engine>> {
     match (spec.id, backend) {
         ("nara-mini-v1", "onnx") => Ok(Box::new(NaraEngine::new(spec, &key.options))),
         ("howard-0.6b", "gguf") => Ok(Box::new(HowardGgufEngine::new(spec, &key.options))),
+        ("howard-0.6b", "mlx") => Ok(Box::new(HowardMlxEngine::new(spec, &key.options))),
         _ => Err(EngineError::failed(format!("{} has no {backend} backend.", spec.display_name))),
     }
 }

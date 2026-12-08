@@ -32,7 +32,7 @@ pub const SAMPLING_ARGS: [&str; 10] =
 const START_TIMEOUT: Duration = Duration::from_secs(180);
 const CANCEL_GRACE: Duration = Duration::from_secs(5);
 
-fn no_window(cmd: &mut Command) -> &mut Command {
+pub(crate) fn no_window(cmd: &mut Command) -> &mut Command {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -44,7 +44,7 @@ fn no_window(cmd: &mut Command) -> &mut Command {
 /// Where the runtime may be: the override, next to the executable (`bin/`, and
 /// the macOS bundle's Resources), the repo's `bin/` or qwentts build (dev runs,
 /// found by walking up from the executable and the working directory), PATH.
-fn candidates(exe: &str, env: &str) -> Vec<PathBuf> {
+pub(crate) fn candidates(exe: &str, env: &str) -> Vec<PathBuf> {
     let mut out = Vec::new();
     if let Ok(p) = std::env::var(env) {
         if !p.is_empty() {
@@ -72,7 +72,7 @@ fn candidates(exe: &str, env: &str) -> Vec<PathBuf> {
     out
 }
 
-fn is_executable(p: &Path) -> bool {
+pub(crate) fn is_executable(p: &Path) -> bool {
     let Ok(meta) = p.metadata() else { return false };
     if !meta.is_file() {
         return false;
@@ -99,24 +99,26 @@ pub fn find_server() -> Option<PathBuf> {
 
 /// The server died or could not start; the CLI path may still work.
 #[derive(Debug)]
-struct ServerError(String);
+pub(crate) struct ServerError(pub(crate) String);
 
 /// One `sarphat-tts-server` with the model loaded (protocol in
 /// native/qwentts/sarphat-tts-server.cpp): `S\t<id>\t<seed>\t<ref.wav>\t<out.f32>\t<text>`
 /// → `OK|ERR|CANCELLED\t<id>[\t<msg>]`; `C\t<id>` cancels; `Q` quits.
-struct ResidentServer {
-    cmd: Vec<String>,
+pub(crate) struct ResidentServer {
+    /// Executable name for messages.
+    label: &'static str,
+    pub(crate) cmd: Vec<String>,
     child: Child,
     stdin: ChildStdin,
     lines: Receiver<String>,
     stderr: Arc<Mutex<VecDeque<String>>>,
     tmp: tempfile::TempDir,
     next_id: u64,
-    sample_rate: u32,
+    pub(crate) sample_rate: u32,
 }
 
 impl ResidentServer {
-    fn start(cmd: Vec<String>) -> std::result::Result<Self, ServerError> {
+    pub(crate) fn start(label: &'static str, cmd: Vec<String>) -> std::result::Result<Self, ServerError> {
         let mut command = Command::new(&cmd[0]);
         command.args(&cmd[1..]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
         let mut child = no_window(&mut command).spawn().map_err(|e| ServerError(format!("{}: {e}", cmd[0])))?;
@@ -143,8 +145,8 @@ impl ResidentServer {
                 q.push_back(line.trim_end().to_string());
             }
         });
-        let tmp = tempfile::Builder::new().prefix("sarphat-gguf-").tempdir().map_err(|e| ServerError(e.to_string()))?;
-        let mut server = Self { cmd, child, stdin, lines, stderr, tmp, next_id: 1, sample_rate: 24000 };
+        let tmp = tempfile::Builder::new().prefix("sarphat-tts-").tempdir().map_err(|e| ServerError(e.to_string()))?;
+        let mut server = Self { label, cmd, child, stdin, lines, stderr, tmp, next_id: 1, sample_rate: 24000 };
         match server.lines.recv_timeout(START_TIMEOUT) {
             Ok(line) if line.starts_with("READY") => {
                 if let Some(rate) = line.split('\t').nth(1).and_then(|r| r.parse().ok()) {
@@ -155,7 +157,7 @@ impl ResidentServer {
             _ => {
                 let tail = server.stderr_tail();
                 server.kill();
-                Err(ServerError(format!("sarphat-tts-server did not start: {tail}")))
+                Err(ServerError(format!("{} did not start: {tail}", server.label)))
             }
         }
     }
@@ -167,14 +169,15 @@ impl ResidentServer {
         joined.chars().skip(n.saturating_sub(400)).collect()
     }
 
-    fn alive(&mut self) -> bool {
+    pub(crate) fn alive(&mut self) -> bool {
         matches!(self.child.try_wait(), Ok(None))
     }
 
     fn send(&mut self, line: &str) -> std::result::Result<(), ServerError> {
         self.stdin.write_all(format!("{line}\n").as_bytes()).and_then(|_| self.stdin.flush()).map_err(|e| {
             ServerError(format!(
-                "sarphat-tts-server is gone: {}",
+                "{} is gone: {}",
+                self.label,
                 Some(self.stderr_tail()).filter(|t| !t.is_empty()).unwrap_or(e.to_string())
             ))
         })
@@ -199,7 +202,7 @@ impl ResidentServer {
         }
     }
 
-    fn synthesize(
+    pub(crate) fn synthesize(
         &mut self,
         text: &str,
         ref_wav: &Path,
@@ -248,7 +251,7 @@ impl ResidentServer {
                     Err(_) => {
                         let tail = self.stderr_tail();
                         self.kill();
-                        return Err(ServerError(format!("sarphat-tts-server stopped: {tail}")));
+                        return Err(ServerError(format!("{} stopped: {tail}", self.label)));
                     }
                 },
             };
@@ -262,9 +265,9 @@ impl ResidentServer {
             return Ok(match parts[0] {
                 "OK" => std::fs::read(out)
                     .map(|b| b.chunks_exact(4).map(|c| f32::from_le_bytes(c.try_into().unwrap())).collect())
-                    .map_err(|e| EngineError::failed(format!("qwen-tts output: {e}"))),
+                    .map_err(|e| EngineError::failed(format!("{} output: {e}", self.label))),
                 "CANCELLED" => Err(EngineError::Cancelled),
-                _ => Err(EngineError::failed(format!("qwen-tts failed: {}", parts.get(2).unwrap_or(&line.as_str())))),
+                _ => Err(EngineError::failed(format!("{} failed: {}", self.label, parts.get(2).unwrap_or(&line.as_str())))),
             });
         }
     }
@@ -274,7 +277,7 @@ impl ResidentServer {
         let _ = self.child.wait();
     }
 
-    fn close(mut self) {
+    pub(crate) fn close(mut self) {
         if self.alive() && self.send("Q").is_ok() {
             let deadline = Instant::now() + Duration::from_secs(3);
             while Instant::now() < deadline && self.alive() {
@@ -377,7 +380,7 @@ impl HowardGgufEngine {
             }
         }
         if self.server.is_none() {
-            match ResidentServer::start(cmd) {
+            match ResidentServer::start("sarphat-tts-server", cmd) {
                 Ok(s) => self.server = Some(s),
                 Err(ServerError(msg)) => {
                     self.server_failed = self.binary.is_some();

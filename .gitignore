@@ -10,3 +10,4 @@ bin/
 rust/spikes/out/
 rust/**/target/
 rust/tools/out/
+native/mlx/.build/

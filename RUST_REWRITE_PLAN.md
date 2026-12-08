@@ -69,7 +69,7 @@ Done in `sarphat-core::models` (catalog, downloader) and the new `rust/crates/sa
 
 Decisions and findings:
 - **ort must be told to use the CPU.** ort rc.15's default device policy registers CoreML on macOS. With it, Nara loaded in 4.4 s, ran 2.5× slower and its audio differed from Python. `AutoDevicePolicy::PreferCPU` fixes all three.
-- **MLX is not a backend of the Rust app** (§3.3). The catalog still lists it so existing MLX files show in disk usage and can be removed; `models list` marks it unavailable.
+- **MLX is an optional Howard backend on Apple silicon** (§3.3), served by `sarphat-mlx-server` (native/mlx/, Swift + mlx-audio-swift, built by `scripts/build_mlx_server.sh`) over the same line protocol as the GGUF server. GGUF stays the default; the model card offers GGUF / MLX when both can run.
 - Tests that need installed models (`tests/engines.rs`) pass with a note when the model is missing, so CI stays green without downloads.
 
 ## 0.3 Phase 3 status (audio, reader, exporter)

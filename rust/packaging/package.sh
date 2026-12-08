@@ -11,7 +11,8 @@
 # The GUI and the CLI differ only by case, so the CLI always lives in bin/
 # (macOS and Windows file systems are case-insensitive).
 # The CLI is also shipped on its own: sarphat-cli-<version>-<target>.(zip|tar.gz).
-# Howard GGUF binaries are taken from ./bin (scripts/build_qwentts.py) when present.
+# Howard GGUF binaries are taken from ./bin (scripts/build_qwentts.py) when present,
+# and on macOS the Howard MLX server (scripts/build_mlx_server.sh).
 set -euo pipefail
 
 name="${1:?target name}"
@@ -37,6 +38,12 @@ copy_qwentts() { # $1 = destination folder
   done
   # ggml shared libraries, if the build produced any
   find "$repo/bin" -maxdepth 1 \( -name '*.dylib' -o -name '*.so*' -o -name '*.dll' \) -exec cp {} "$1/" \; 2>/dev/null || true
+  # Howard on MLX (Apple silicon, scripts/build_mlx_server.sh): the server and its
+  # resource bundles (MLX's Metal shaders), which must sit next to it.
+  if [ "$(uname -s)" = Darwin ] && [ -f "$repo/bin/sarphat-mlx-server" ]; then
+    cp "$repo/bin/sarphat-mlx-server" "$1/"
+    find "$repo/bin" -maxdepth 1 -name '*.bundle' -exec cp -R {} "$1/" \;
+  fi
 }
 
 case "$name" in

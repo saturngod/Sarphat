@@ -68,3 +68,24 @@ fn howard_gguf_cancel_and_recover() {
     assert!(ok.samples.len() > 2400 && ok.samples.iter().all(|s| s.is_finite()));
     assert_eq!(ok.sample_rate, 24000);
 }
+
+#[test]
+fn howard_mlx_cancel_and_recover() {
+    if !backend_available("mlx").0 || !download::is_installed(&HOWARD, "mlx", None) {
+        eprintln!("skipped: Howard MLX or its runtime is not installed");
+        return;
+    }
+    let worker = Worker::default();
+    let mut key = ModelKey::new("howard-0.6b");
+    key.backend = Some("mlx".into());
+    worker.set_model(key).wait().unwrap();
+    let voice = worker.info().voices.into_iter().next().expect("a Howard voice");
+    let long = "ဒီနေ့ ရာသီဥတု သာယာပါတယ်။ ".repeat(6);
+    let t = worker.synthesize(&long, &voice, Priority::READER, None);
+    std::thread::sleep(Duration::from_millis(800));
+    t.cancel.cancel();
+    assert_eq!(t.wait().unwrap_err(), EngineError::Cancelled);
+    let ok = worker.synthesize("ဟုတ်ကဲ့။", &voice, Priority::READER, None).wait().unwrap();
+    assert!(ok.samples.len() > 2400 && ok.samples.iter().all(|s| s.is_finite()));
+    assert_eq!(ok.sample_rate, 24000);
+}
