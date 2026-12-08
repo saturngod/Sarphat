@@ -71,6 +71,26 @@ uv run python scripts/make_platform_icons.py    # icon.ico / icon.icns for packa
 
 The UI is in English and Burmese. Strings live in `sarphat/i18n/sarphat_my.ts`. After changing UI text, run `scripts/update_translations.py`, then translate the strings it marks "unfinished" with `pyside6-linguist`.
 
+## Rust rewrite (branch `rust-rewrite`)
+
+The app is being rewritten in Rust with [GPUI](https://www.gpui.rs) (`rust/`, plan in
+[RUST_REWRITE_PLAN.md](RUST_REWRITE_PLAN.md)). It uses the same library, settings, models
+and export cache folders as the Python app, so both can be tried on the same data.
+
+```bash
+cd rust
+cargo run --release -p sarphat-app          # the desktop app
+cargo run --release -p sarphat-cli -- --help # sarphat models|speak|export|play|voices|split
+cargo test --release --all-targets
+```
+
+- Howard GGUF needs the qwentts binaries: `python scripts/build_qwentts.py` (puts them in `./bin`).
+- `SARPHAT_HOME=/some/folder` keeps a separate library, settings and models.
+- `SARPHAT_SMOKE=1` makes the app open the first book, read it silently, log and quit.
+- Package for this machine: `rust/packaging/package.sh macos-arm64` (or `windows-x64`, `linux-x64`, …);
+  output in `rust/dist/`. On this branch, `release.yml` builds the Rust packages for a `v*` tag that
+  matches the version in `rust/Cargo.toml`.
+
 ## Packaging
 
 ```bash

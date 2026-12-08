@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Sarphat
+Comment=Read Burmese EPUB books aloud and export MP3 audiobooks
+Exec=Sarphat %F
+Icon=sarphat
+Terminal=false
+Categories=AudioVideo;Audio;Education;
+MimeType=application/epub+zip;

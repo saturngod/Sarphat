@@ -30,9 +30,6 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  PYTHONUTF8: "1"
-
 jobs:
   build:
     name: Build (${{ matrix.name }})
@@ -67,51 +64,52 @@ jobs:
         shell: bash
         run: |
           version="${GITHUB_REF_NAME#v}"
-          code_version="$(sed -nE 's/^__version__ = "([^"]+)"/\1/p' sarphat/__init__.py)"
-          build="$(sed -nE 's/^__build__ = ([0-9]+)/\1/p' sarphat/__init__.py)"
+          code_version="$(sed -nE 's/^version = "([^"]+)"/\1/p' rust/Cargo.toml | head -1)"
           if [ "$version" != "$code_version" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match __version__ $code_version in sarphat/__init__.py (use scripts/release.sh)"
+            echo "::error::Tag $GITHUB_REF_NAME does not match version $code_version in rust/Cargo.toml"
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "SARPHAT_VERSION=$version" >> "$GITHUB_ENV"
-          echo "SARPHAT_BUILD=${build:-1}" >> "$GITHUB_ENV"
-          echo "Building Sarphat $version (build ${build:-1}) for ${{ matrix.name }}"
+          echo "SARPHAT_BUILD=${{ github.run_number }}" >> "$GITHUB_ENV"
+          echo "Building Sarphat $version for ${{ matrix.name }}"
 
-      - uses: astral-sh/setup-uv@v5
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
         with:
-          enable-cache: true
+          workspaces: rust
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
 
       - name: System libraries (Linux)
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libportaudio2 libsndfile1 libxkbcommon-x11-0 libxcb-cursor0 libegl1 libnss3 libasound2t64
-
-      - name: Install
-        run: uv sync --extra ui --extra mlx
+          sudo apt-get install -y pkg-config libasound2-dev libdbus-1-dev libxkbcommon-dev libxkbcommon-x11-dev \
+            libwayland-dev libvulkan-dev libx11-xcb-dev libxcb1-dev libfontconfig-dev libfreetype-dev
 
       - name: Build qwentts.cpp (Howard GGUF)
         continue-on-error: ${{ matrix.qwentts_optional == true }}
-        run: uv run python scripts/build_qwentts.py --gpu ${{ matrix.gpu }}
+        run: python scripts/build_qwentts.py --gpu ${{ matrix.gpu }}
 
-      - name: Compile translations
-        run: uv run python scripts/update_translations.py
-
-      - name: PyInstaller
+      - name: Build and package
+        shell: bash
         env:
           SARPHAT_BUNDLE_ID: ${{ vars.MACOS_BUNDLE_ID }}
-        run: uv run pyinstaller packaging/sarphat.spec --noconfirm
+        run: rust/packaging/package.sh ${{ matrix.name }} "${{ steps.version.outputs.version }}"
 
       - name: Smoke test (CLI)
         shell: bash
         run: |
           if [ "$RUNNER_OS" = "macOS" ]; then
-            ./dist/Sarphat.app/Contents/MacOS/Sarphat models list
+            ./rust/dist/Sarphat.app/Contents/Resources/bin/sarphat models list
           elif [ "$RUNNER_OS" = "Windows" ]; then
-            ./dist/Sarphat/Sarphat.exe models list
+            ./rust/dist/Sarphat/bin/sarphat.exe models list
           else
-            ./dist/Sarphat/Sarphat models list
+            ./rust/dist/Sarphat/bin/sarphat models list
           fi
 
       # ---------------------------------------------------------------- macOS
@@ -173,19 +171,19 @@ jobs:
       - name: Sign app (macOS)
         if: runner.os == 'macOS' && steps.keychain.outputs.signed == 'true'
         run: |
-          scripts/macos_sign.sh dist/Sarphat.app \
+          scripts/macos_sign.sh rust/dist/Sarphat.app \
             "${{ steps.keychain.outputs.identity }}" \
-            packaging/entitlements.plist \
+            rust/packaging/entitlements.plist \
             "${{ steps.keychain.outputs.profile }}"
 
       - name: Build DMG (macOS)
         if: runner.os == 'macOS'
         shell: bash
         run: |
-          dmg="dist/Sarphat-${{ steps.version.outputs.version }}-macos-arm64.dmg"
+          dmg="rust/dist/Sarphat-${{ steps.version.outputs.version }}-macos-arm64.dmg"
           staging="$RUNNER_TEMP/dmg"
           rm -rf "$staging" && mkdir -p "$staging"
-          ditto dist/Sarphat.app "$staging/Sarphat.app"
+          ditto rust/dist/Sarphat.app "$staging/Sarphat.app"
           ln -s /Applications "$staging/Applications"
           hdiutil create -volname "Sarphat" -srcfolder "$staging" -fs HFS+ -format UDZO -ov "$dmg"
           if [ "${{ steps.keychain.outputs.signed }}" = "true" ]; then
@@ -227,33 +225,15 @@ jobs:
         if: always() && runner.os == 'macOS' && steps.keychain.outputs.keychain != ''
         run: security delete-keychain "${{ steps.keychain.outputs.keychain }}" || true
 
-      # ------------------------------------------------------- Windows / Linux
-
-      - name: Archive (Windows)
-        if: runner.os == 'Windows'
-        shell: bash
-        run: |
-          cd dist
-          name="Sarphat-${{ steps.version.outputs.version }}-${{ matrix.name }}.zip"
-          if command -v 7z > /dev/null; then
-            7z a -tzip "$name" Sarphat
-          else
-            powershell -NoProfile -Command "Compress-Archive -Path Sarphat -DestinationPath '$name'"
-          fi
-
-      - name: Archive (Linux)
-        if: runner.os == 'Linux'
-        run: |
-          cd dist
-          tar czf "Sarphat-${{ steps.version.outputs.version }}-${{ matrix.name }}.tar.gz" Sarphat
+      # Windows and Linux archives are made by package.sh.
 
       - uses: actions/upload-artifact@v4
         with:
           name: sarphat-${{ matrix.name }}
           path: |
-            dist/*.dmg
-            dist/*.zip
-            dist/*.tar.gz
+            rust/dist/*.dmg
+            rust/dist/*.zip
+            rust/dist/*.tar.gz
           if-no-files-found: error
           compression-level: 0
 

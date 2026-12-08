@@ -69,7 +69,7 @@ fn main() {
                     window_bounds: Some(WindowBounds::Windowed(bounds)),
                     titlebar: Some(TitlebarOptions { title: Some("Sarphat".into()), ..Default::default() }),
                     window_min_size: Some(size(px(640.), px(480.))),
-                    app_id: Some("com.saturngod.sarphat".into()),
+                    app_id: Some("app.myanmars.sarphat".into()),
                     ..Default::default()
                 },
                 |window, cx| cx.new(|cx| SarphatApp::new(window, cx)),

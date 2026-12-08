@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Hardened-runtime entitlements for the Rust Sarphat.app (Developer ID, notarized).
+  No JIT or dlopen is needed any more (no Python, Qt or MLX); ONNX Runtime is linked statically.
+-->
+<plist version="1.0">
+<dict>
+    <!-- "Add your own voice" records a short clip. -->
+    <key>com.apple.security.device.audio-input</key>
+    <true/>
+</dict>
+</plist>

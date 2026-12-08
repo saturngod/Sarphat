@@ -108,6 +108,20 @@ The GPUI app is `rust/crates/sarphat-app` (binary `Sarphat`). Assets (icons, fon
 
 Not done yet (Phase 4 follow-ups): paged layout (`one`/`two`), images in the page, text selection and the right-click menu, in-book search, Windows media keys. The §10 checklist still needs a **pass by hand** on all three OSes; the window has not been looked at by a person yet.
 
+## 0.5 Phase 5 status (packaging and release)
+
+| Part | State |
+|---|---|
+| Packages | `rust/packaging/package.sh <target>` builds release binaries and assembles: macOS `Sarphat.app` (Info.plist with the same bundle id, EPUB document type and microphone text; CLI and qwentts in `Contents/Resources/bin`), Windows zip (`Sarphat.exe` with the icon embedded, `bin/`), Linux tar.gz (`Sarphat`, `bin/`, `.desktop`, icon), plus a CLI-only archive per target. The GUI binary is `sarphat-app` in Cargo because `Sarphat` and `sarphat` collide on case-insensitive file systems. The macOS app is **53 MB** (Python build: ~250 MB) |
+| Release workflow | `release.yml` on this branch: same `v*` tag trigger, matrix, secrets, signing (`scripts/macos_sign.sh`, new `rust/packaging/entitlements.plist` without JIT/dlopen), DMG and notarization. The tag must match `rust/Cargo.toml`. qwentts is still built by `scripts/build_qwentts.py` |
+| Checked | The packaged app passes `SARPHAT_SMOKE=1` and the packaged CLI runs `models list` on macOS. Windows and Linux packaging runs for the first time in CI |
+
+Left for the user to decide or for later:
+- **Removing the Python tree** waits until the Rust app has had its by-hand test (§10); `master` keeps shipping Python until this branch is merged.
+- Howard in-process FFI (qwentts as a static library) is not done; the resident-server subprocess works and is what ships.
+- cargo-packager installers (NSIS, AppImage, .deb) instead of zip/tar.gz; Windows media keys; LTO with static ORT.
+- `scripts/release.sh` still bumps the Python version; bump `rust/Cargo.toml` by hand for a Rust release.
+
 ## 1. What exists today (scope to port)
 
 | Python module | Lines | Responsibility | Rust replacement |
@@ -300,7 +314,7 @@ The Rust work lives in `rust/` on a `rust-rewrite` branch and is merged at Phase
 | **2. Engines and download** ✅ | catalog, downloader, worker, Nara (frontend + ONNX), Howard GGUF Phase 1 (subprocess); `sarphat models …` and `sarphat speak` | `speak` produces matching Nara audio; Howard GGUF works through the server. Done; see §0.2 |
 | **3. Audio, reader, exporter** ✅ | cpal player + WSOLA, reader state machine, exporter, MP3/ID3, voice clips; `sarphat export` | `export book.epub --single-file` gives chapters and tags that match the Python build; reader tests pass with `FakeEngine`. Done; see §0.3 |
 | **4. App shell** ✅ (by-hand pass pending) | GPUI app state and views, native reader page (§5), all screens, i18n (en/my), media keys, shortcuts, onboarding, model screen | Feature-parity checklist (§10) passes by hand on all 3 OSes. Built; see §0.4 |
-| **5. Ship** | Packaging, signing, release workflow, Howard FFI (Phase 2), remove Python tree, update README | `v1.0.0` tag builds all 5 artifacts; upgrading from 0.2.0 keeps library and models |
+| **5. Ship** ✅ (packaging; Python removal pending) | Packaging, signing, release workflow, Howard FFI (Phase 2), remove Python tree, update README | `v1.0.0` tag builds all 5 artifacts; upgrading from 0.2.0 keeps library and models |
 
 Order inside phases is flexible, but Phase 1 → 2 → 3 is a strict dependency chain.
 The reader page (§5) can start right after Phase 1, because it only needs the block model and segments. The rest of
