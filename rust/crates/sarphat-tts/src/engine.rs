@@ -111,6 +111,12 @@ pub fn user_voices(model_id: &str) -> Vec<Voice> {
         .collect()
 }
 
+/// Whether a backend can ever run on this platform. MLX is Apple silicon only, so
+/// Windows and Linux never offer it (not in the app, not in `models list`).
+pub fn backend_supported_here(backend: &str) -> bool {
+    backend != "mlx" || cfg!(all(target_os = "macos", target_arch = "aarch64"))
+}
+
 /// Whether a backend can run in this build on this machine, and why not.
 pub fn backend_available(backend: &str) -> (bool, String) {
     match backend {
@@ -143,7 +149,7 @@ pub fn backend_available(backend: &str) -> (bool, String) {
 /// installed backends first; `SARPHAT_BACKEND` overrides.
 pub fn best_backend(spec: &ModelSpec) -> Option<&'static str> {
     if let Ok(forced) = std::env::var("SARPHAT_BACKEND") {
-        if let Some(b) = spec.backend_names().find(|b| *b == forced) {
+        if let Some(b) = spec.backend_names().find(|b| *b == forced && backend_supported_here(b)) {
             return Some(b);
         }
     }

@@ -17,7 +17,7 @@ use sarphat_core::{
 };
 use sarphat_tts::{
     audio, create_engine,
-    engine::{backend_available, best_backend},
+    engine::{backend_available, backend_supported_here, best_backend},
     nara::frontend::EnglishWords,
     CancelToken, Engine, EngineOptions, ModelKey, Voice,
 };
@@ -206,6 +206,9 @@ fn cmd_models(
         for spec in models::MODELS {
             println!("{:15} {} — {} [{}]", spec.id, spec.display_name, spec.description, spec.license);
             for (b, bf) in spec.backends {
+                if !backend_supported_here(b) && !download::is_installed(spec, b, None) {
+                    continue; // e.g. MLX on Windows / Linux
+                }
                 let (ok, why) = backend_available(b);
                 let inst = if bf.groups.is_empty() { vec![] } else { download::installed_groups(spec, b) };
                 let state = if download::is_installed(spec, b, None) { "installed" } else { "not installed" };
@@ -232,6 +235,9 @@ fn cmd_models(
         .or_else(|| best_backend(spec))
         .or_else(|| spec.backend_names().next())
         .unwrap();
+    if !backend_supported_here(backend) {
+        return Err(anyhow!("{} {backend} does not run on this computer (MLX needs a Mac with Apple silicon).", spec.display_name));
+    }
     let bf = spec.backend(backend).unwrap();
     let groups: Option<Vec<String>> = if let Some(v) = voices {
         Some(v.split(',').map(str::to_string).collect())

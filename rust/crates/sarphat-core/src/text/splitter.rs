@@ -184,10 +184,28 @@ fn sentence_marks(t: &[char]) -> Vec<(usize, usize)> {
     out
 }
 
-fn ends_with_phrase_particle(prefix: &[char]) -> bool {
-    let s: String = prefix[prefix.len().saturating_sub(24)..].iter().collect();
+/// True when the text before `pos` ends with a phrase particle (trailing
+/// spaces ignored) whose first character sits where `word_start` allows: a
+/// particle must not be the tail of a longer word, as ရာ is in အရာ|ဝတ္ထု.
+fn ends_with_phrase_particle(t: &[char], pos: usize, word_start: impl Fn(usize) -> bool) -> bool {
+    let s: String = t[pos.saturating_sub(24)..pos].iter().collect();
     let word = py::rstrip(&s);
-    PHRASE_PARTICLES.iter().any(|p| word.ends_with(p))
+    let end = pos - (s.chars().count() - word.chars().count());
+    PHRASE_PARTICLES.iter().any(|p| word.ends_with(p) && word_start(end - p.chars().count()))
+}
+
+/// True when `pos` cuts a longer particle in two, as in ပြီး|နောက် or
+/// သော်|လည်း: the shorter particle before `pos` is not where the phrase ends.
+/// The longer particle must itself end a word (ပြီး|နောက်ဆုံး, "and finally",
+/// still breaks after ပြီး); `word_end` says whether a position does.
+fn inside_phrase_particle(t: &[char], pos: usize, word_end: impl Fn(usize) -> bool) -> bool {
+    PHRASE_PARTICLES.iter().any(|p| {
+        let p: Vec<char> = p.chars().collect();
+        (1..p.len()).any(|k| {
+            let end = pos + p.len() - k;
+            t[..pos].ends_with(&p[..k]) && t[pos..].starts_with(&p[k..]) && word_end(end)
+        })
+    })
 }
 
 fn starts_with_attached_particle(rest: &[char]) -> bool {
@@ -293,7 +311,23 @@ pub fn split_spans(text: &str, opts: SplitOptions) -> Vec<(usize, usize)> {
         if is_space(t[pos]) || (pos > 0 && is_space(t[pos - 1])) {
             space_ends.insert(pos);
         }
-        if ends_with_phrase_particle(&t[pos.saturating_sub(24)..pos])
+        if ends_with_phrase_particle(&t, pos, |start| {
+            syllables_only
+                || start == 0
+                || is_space(t[start - 1])
+                || is_punct(t[start - 1])
+                || t[start - 1] == '၊'
+                || t[start - 1] == '။'
+                || words.contains(&start)
+        })
+            && !inside_phrase_particle(&t, pos, |end| {
+                end == n
+                    || is_space(t[end])
+                    || is_punct(t[end])
+                    || t[end] == '၊'
+                    || t[end] == '။'
+                    || (!syllables_only && words.contains(&end))
+            })
             && (!spaced || is_space(t[pos]) || (pos > 0 && is_space(t[pos - 1])))
         {
             phrase_ends.insert(pos);
@@ -445,4 +479,40 @@ pub struct SegmentParams {
 /// Segment parameters for a model id, from the model catalog.
 pub fn segment_params(model_id: &str) -> Option<SegmentParams> {
     crate::models::get(model_id).map(|m| m.segment_params())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const TEXT: &str = "ရည်ရွယ်ဖန်တီးထားခြင်းဖြစ်သည်။ မညီမညာ လှေကားထစ်များပေါ်တွင် နှစ်ကြိမ်တိုင်တိုင် ခြေချော်လဲမလို ဖြစ်သွားပြီးနောက် “ရည်ရွယ်ချက် အောင်မြင်သွားပြီပဲ” ဟု လန်ဂ်ဒန် ဆုံးဖြတ်ချက် ချလိုက်မိသည်။";
+
+    #[test]
+    fn longer_particle_is_not_cut_inside() {
+        for words in [WordBreaks::Icu, WordBreaks::Syllable] {
+            let opts = SplitOptions { words, ..Default::default() };
+            let parts = split(TEXT, opts);
+            for p in &parts {
+                assert!(!p.starts_with("နောက်"), "{words:?}: {parts:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn particle_followed_by_another_word_still_breaks() {
+        // ပြီး + နောက်ဆုံး ("finally") is not the particle ပြီးနောက်.
+        let opts = SplitOptions { words: WordBreaks::Syllable, max_characters: 60, target_characters: 20 };
+        let text = "ဖတ်ရခက်ခဲသော်လည်းဆက်လက်ဖတ်ရှုရန်ကြိုးစားခဲ့ပြီးနောက်ဆုံးတွင်နားလည်သွားခဲ့သည်။";
+        assert!(split(text, opts).iter().any(|p| p.starts_with("နောက်ဆုံး")));
+    }
+
+    #[test]
+    fn particle_inside_a_word_does_not_break() {
+        // ရာ ends the noun အရာ ("thing"); it is not the particle ရာ.
+        let text = "လှေကားအောက်ခြေသို့ အရောက်တွင်မူ ရှေ့တည့်တည့်၌ ဟီးထလျက် ရှိနေသော ရောမအရာဝတ္ထုကြီးကို ငေးကြည့်ရင်း လန်ဂ်ဒန်မှာ ရုတ်တရက် ခြေလှမ်းတုံ့သွားမိသည်။";
+        for words in [WordBreaks::Icu, WordBreaks::Syllable] {
+            let parts = split(text, SplitOptions { words, ..Default::default() });
+            assert!(parts.iter().all(|p| !p.starts_with("ဝတ္ထု")), "{words:?}: {parts:?}");
+        }
+    }
 }

@@ -15,7 +15,7 @@ use sarphat_core::models::{self, download, ModelSpec};
 use sarphat_core::text::paragraphs_of;
 use sarphat_core::{BookRecord, Bookmark, EpubBook, Library, Settings};
 use sarphat_tts::audio::{voice_clip, Output, SegmentPlayer};
-use sarphat_tts::engine::{backend_available, best_backend};
+use sarphat_tts::engine::{backend_available, backend_supported_here, best_backend};
 use sarphat_tts::exporter::{self, Exporter, JobStatus, WhilePlaying};
 use sarphat_tts::nara::frontend::EnglishWords;
 use sarphat_tts::reader::{Change, ReaderModel, SegmentState};
@@ -617,8 +617,16 @@ impl SarphatApp {
                         self.sheet = None;
                     }
                     self.show_toast(tf("Added voice %1.", &[&name]));
-                    let id = self.settings.model_id.clone();
-                    self.select_model(&id, true);
+                    // Start the next "Add my voice" with an empty name.
+                    self.voice_name.update(cx, |input, cx| input.set_text("", cx));
+                    // The loaded engine listed its voices once, at load time:
+                    // ask it again so the new clip shows up.
+                    if self.worker.info().model.as_ref().is_some_and(|k| k.model_id == "howard-0.6b") {
+                        let _ = self.worker.refresh_voices();
+                    } else {
+                        let id = self.settings.model_id.clone();
+                        self.select_model(&id, true);
+                    }
                 }
                 Err(e) => self.set_error(e),
             },
@@ -1048,6 +1056,21 @@ impl SarphatApp {
         let old = self.current.and_then(|s| self.seg_para.get(s).copied());
         self.current = seg;
         let new = seg.and_then(|s| self.seg_para.get(s).copied());
+        // Decide on following before the splice below: a spliced paragraph
+        // forgets its height, so GPUI would think it is 0px tall and never
+        // scroll to reveal it (the last paragraphs of a chapter stayed hidden).
+        if let (Some(p), true) = (new, self.follow) {
+            let view = self.list.viewport_bounds();
+            let shown = self
+                .list
+                .bounds_for_item(p)
+                .is_some_and(|b| b.top() >= view.top() - px(1.) && b.bottom() <= view.bottom() + px(1.));
+            if !shown {
+                // Bring the playing paragraph to the top; at the end of the
+                // chapter GPUI stops at the last screenful.
+                self.list.scroll_to(gpui::ListOffset { item_ix: p, offset_in_item: px(0.) });
+            }
+        }
         for ix in old.into_iter().chain(new) {
             if ix < self.paras.len() {
                 self.list.splice(ix..ix + 1, 1);
@@ -1055,15 +1078,6 @@ impl SarphatApp {
         }
         if self.now_playing && seg.is_some() {
             self.scroll_np_to_current();
-        }
-        if let (Some(p), true) = (new, self.follow) {
-            // Item-based jump for far targets; reveal for near ones (GPUI list quirk, plan §0 B2).
-            let top = self.list.logical_scroll_top().item_ix;
-            if p < top || p > top + 6 {
-                self.list.scroll_to(gpui::ListOffset { item_ix: p.saturating_sub(1), offset_in_item: px(0.) });
-            } else {
-                self.list.scroll_to_reveal_item(p);
-            }
         }
     }
 
@@ -1159,7 +1173,7 @@ impl SarphatApp {
 
     pub fn backend_for(&self, spec: &ModelSpec) -> &'static str {
         spec.backend_names()
-            .find(|b| *b == self.settings.backend)
+            .find(|b| *b == self.settings.backend && backend_supported_here(b))
             .or_else(|| best_backend(spec))
             .or_else(|| spec.backend_names().next())
             .unwrap_or("onnx")
@@ -1545,11 +1559,22 @@ impl SarphatApp {
 
     pub fn remove_voice(&mut self, voice_id: &str, cx: &mut Context<Self>) {
         voice_clip::remove_user_voice("howard-0.6b", voice_id);
-        let id = self.settings.model_id.clone();
-        if id == "howard-0.6b" {
-            // Reload so the engine forgets the voice.
-            let _ = self.worker.unload();
-            self.select_model(&id, true);
+        // Drop it from the list now; the engine re-reads its voices from disk.
+        self.voices.retain(|v| v.id != voice_id);
+        // Deleting the chosen voice falls back to Howard's Male voice.
+        if self.settings.voice_for("howard-0.6b") == voice_id {
+            if self.settings.model_id == "howard-0.6b" {
+                self.set_voice("male", cx);
+            } else {
+                self.settings.voices.insert("howard-0.6b".into(), "male".into());
+            }
+        }
+        if self.settings.previous_voices.get("howard-0.6b").is_some_and(|v| v == voice_id) {
+            self.settings.previous_voices.shift_remove("howard-0.6b");
+        }
+        self.save_settings();
+        if self.worker.info().model.as_ref().is_some_and(|k| k.model_id == "howard-0.6b") {
+            let _ = self.worker.refresh_voices();
         }
         cx.notify();
     }

@@ -220,6 +220,22 @@ impl Worker {
         Ticket { rx, cancel }
     }
 
+    /// Re-read the loaded engine's voices (e.g. after a user voice was added on
+    /// disk) into `info().voices`, then report `Ready` so the UI picks them up.
+    pub fn refresh_voices(&self) -> Ticket<()> {
+        let shared = self.shared.clone();
+        self.call(Priority::LOAD, move |e| {
+            let voices = e.voices();
+            let model_id = {
+                let mut info = lock(&shared.info);
+                info.voices = voices;
+                info.model.as_ref().map(|k| k.model_id.clone()).unwrap_or_default()
+            };
+            (lock(&shared.on_status))(&Status::Ready(model_id));
+            Ok(())
+        })
+    }
+
     /// Queued jobs (of one priority, or all).
     pub fn pending(&self, priority: Option<Priority>) -> usize {
         lock(&self.shared.queue).heap.iter().filter(|j| priority.is_none_or(|p| j.priority == p)).count()
@@ -361,6 +377,7 @@ mod tests {
 
     struct Fake {
         log: Arc<Mutex<Vec<String>>>,
+        extra: Arc<AtomicUsize>,
     }
 
     impl Engine for Fake {
@@ -374,7 +391,9 @@ mod tests {
             Ok(())
         }
         fn voices(&self) -> Vec<Voice> {
-            vec![Voice::preset("v", "V")]
+            let mut v = vec![Voice::preset("v", "V")];
+            v.extend((0..self.extra.load(AO::SeqCst)).map(|i| Voice::preset("u", &format!("U{i}"))));
+            v
         }
         fn synthesize(&mut self, text: &str, _: &Voice, cancel: &CancelToken) -> Result<Vec<f32>> {
             std::thread::sleep(Duration::from_millis(30));
@@ -392,7 +411,7 @@ mod tests {
         let (l, n) = (log.clone(), loads.clone());
         let w = Worker::new(Box::new(move |_| {
             n.fetch_add(1, AO::SeqCst);
-            Ok(Box::new(Fake { log: l.clone() }) as Box<dyn Engine>)
+            Ok(Box::new(Fake { log: l.clone(), extra: Arc::default() }) as Box<dyn Engine>)
         }));
         let v = Voice { id: "v".into(), name: "V".into(), kind: VoiceKind::Preset, ref_audio: None };
         // Nothing selected yet.
@@ -421,5 +440,30 @@ mod tests {
         assert_eq!(w.info().voices.len(), 1);
         w.unload().wait().unwrap();
         assert!(w.info().model.is_none());
+    }
+
+    #[test]
+    fn refresh_voices_picks_up_new_ones_without_reload() {
+        let loads = Arc::new(AtomicUsize::new(0));
+        let extra = Arc::new(AtomicUsize::new(0));
+        let (n, x) = (loads.clone(), extra.clone());
+        let w = Worker::new(Box::new(move |_| {
+            n.fetch_add(1, AO::SeqCst);
+            Ok(Box::new(Fake { log: Arc::default(), extra: x.clone() }) as Box<dyn Engine>)
+        }));
+        let ready = Arc::new(AtomicUsize::new(0));
+        let r = ready.clone();
+        w.on_status(move |s| {
+            if matches!(s, Status::Ready(_)) {
+                r.fetch_add(1, AO::SeqCst);
+            }
+        });
+        w.set_model(ModelKey::new("nara-mini-v1")).wait().unwrap();
+        assert_eq!(w.info().voices.len(), 1);
+        extra.store(1, AO::SeqCst);
+        w.refresh_voices().wait().unwrap();
+        assert_eq!(w.info().voices.len(), 2);
+        assert_eq!(loads.load(AO::SeqCst), 1);
+        assert_eq!(ready.load(AO::SeqCst), 2);
     }
 }
