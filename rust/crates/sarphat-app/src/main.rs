@@ -69,7 +69,13 @@ fn main() {
             .open_window(
                 WindowOptions {
                     window_bounds: Some(WindowBounds::Windowed(bounds)),
-                    titlebar: Some(TitlebarOptions { title: Some("Sarphat".into()), ..Default::default() }),
+                    // Our own top bars act as the title bar; the traffic lights sit
+                    // centred in them (see `widgets::titlebar`).
+                    titlebar: Some(TitlebarOptions {
+                        title: Some("Sarphat".into()),
+                        appears_transparent: true,
+                        traffic_light_position: Some(gpui::point(px(20.), px(23.))),
+                    }),
                     window_min_size: Some(size(px(640.), px(480.))),
                     app_id: Some("app.myanmars.sarphat".into()),
                     ..Default::default()

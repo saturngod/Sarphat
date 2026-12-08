@@ -262,6 +262,17 @@ pub fn divider(p: &Palette) -> Div {
     div().h(px(1.)).w_full().flex_none().bg(p.border)
 }
 
+/// Make a top bar act as the window's title bar: drag to move (Windows uses
+/// the control area; macOS drags natively in the top strip) and double-click
+/// to zoom or minimise, as the system setting says.
+pub fn titlebar(d: Div) -> Div {
+    d.window_control_area(gpui::WindowControlArea::Drag).on_mouse_down(MouseButton::Left, |e, window, _| {
+        if e.click_count == 2 {
+            window.titlebar_double_click();
+        }
+    })
+}
+
 pub fn muted(text: impl Into<SharedString>, p: &Palette) -> Div {
     div().text_size(px(12.)).text_color(p.muted).child(text.into())
 }

@@ -171,38 +171,19 @@ impl SarphatApp {
         self.np_width = (vw.min(1180.) - 80. - cover_w.max(240.) - 56. - 28.).max(200.);
 
         // ---- header ----
-        let header = div()
+        let header = titlebar(div())
+            .relative()
             .flex()
             .flex_none()
             .items_center()
             .h(px(60.))
-            .px(px(16.))
+            .pl(px(16. + self.lights_inset()))
+            .pr(px(16.))
             .child(
                 div().flex_1().flex_basis(px(0.)).child(
                     icon_button("np-close", "chevron-down", p, 18.)
                         .on_click(cx.listener(|this, _, _, cx| this.close_now_playing(cx))),
                 ),
-            )
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .items_center()
-                    .child(
-                        div()
-                            .text_size(px(11.))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(p.muted)
-                            .child(t("Now playing").to_uppercase()),
-                    )
-                    .child(
-                        div()
-                            .text_size(px(13.))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .max_w(px(420.))
-                            .truncate()
-                            .child(title.clone()),
-                    ),
             )
             .child(
                 div().flex_1().flex_basis(px(0.)).flex().justify_end().child(
@@ -226,6 +207,30 @@ impl SarphatApp {
                         .w_full(),
                     ),
                 ),
+            )
+            .child(
+                div()
+                    .absolute()
+                    .inset_0()
+                    .flex()
+                    .flex_col()
+                    .justify_center()
+                    .items_center()
+                    .child(
+                        div()
+                            .text_size(px(11.))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(p.muted)
+                            .child(t("Now playing").to_uppercase()),
+                    )
+                    .child(
+                        div()
+                            .text_size(px(13.))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .max_w(px(420.))
+                            .truncate()
+                            .child(title.clone()),
+                    ),
             );
 
         // ---- left: cover and book ----

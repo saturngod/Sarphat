@@ -13,6 +13,7 @@ use std::ops::Range;
 impl Render for SarphatApp {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = self.palette();
+        self.fullscreen = window.is_fullscreen();
         if !self.focus.contains_focused(window, cx) && window.focused(cx).is_none() {
             window.focus(&self.focus);
         }
@@ -157,13 +158,13 @@ impl SarphatApp {
             },
         );
         let grid_view = self.lib_grid;
-        let toolbar = div()
+        let toolbar = titlebar(div())
             .flex()
             .flex_none()
             .items_center()
             .gap(px(8.))
             .h(px(60.))
-            .pl(px(24.))
+            .pl(px(24. + self.lights_inset()))
             .pr(px(16.))
             .child(h_title(t("Library"), 22.))
             .child(div().flex_1())
@@ -537,12 +538,14 @@ impl SarphatApp {
             self.book.as_ref().and_then(|b| b.chapters.get(self.chapter)).map(|c| c.title.clone()).unwrap_or_default();
         // Both sides share the width, so the title sits at the true centre.
         let side = |d: gpui::Div| d.flex_1().flex_basis(px(0.)).min_w_0().flex().items_center().gap(px(4.));
-        let top = div()
+        let top = titlebar(div())
+            .relative()
             .flex()
             .flex_none()
             .items_center()
             .h(px(62.))
-            .px(px(10.))
+            .pl(px(10. + self.lights_inset()))
+            .pr(px(10.))
             .gap(px(8.))
             .border_b_1()
             .border_color(p.border)
@@ -557,17 +560,26 @@ impl SarphatApp {
                         cx.notify()
                     }))),
             )
+            .child(div().flex_none().w(relative(0.42)))
+            // Centred on the whole bar, not between the sides (the left side
+            // also makes room for the window buttons).
             .child(
-                div()
-                    .flex_none()
-                    .w(relative(0.42))
-                    .flex()
-                    .flex_col()
-                    .items_center()
-                    .child(
-                        div().max_w_full().truncate().text_size(px(13.)).font_weight(FontWeight::SEMIBOLD).child(title),
-                    )
-                    .child(muted(chapter_title, p).max_w_full().truncate()),
+                div().absolute().inset_0().flex().items_center().justify_center().child(
+                    div()
+                        .w(relative(0.42))
+                        .flex()
+                        .flex_col()
+                        .items_center()
+                        .child(
+                            div()
+                                .max_w_full()
+                                .truncate()
+                                .text_size(px(13.))
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .child(title),
+                        )
+                        .child(muted(chapter_title, p).max_w_full().truncate()),
+                ),
             )
             .child(
                 side(div())

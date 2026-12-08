@@ -238,6 +238,8 @@ pub struct SarphatApp {
     pub np_key: (String, usize, usize),
     /// Width of the lyric text column, set each render.
     pub np_width: f32,
+    /// The window is full screen (no traffic lights to make room for).
+    pub fullscreen: bool,
     pub open_select: Option<&'static str>,
     pub dragging: Option<&'static str>,
     pub while_playing: Arc<Mutex<String>>,
@@ -400,6 +402,7 @@ impl SarphatApp {
             np_list: ListState::new(0, ListAlignment::Top, px(1600.)),
             np_key: (String::new(), usize::MAX, 0),
             np_width: 600.,
+            fullscreen: false,
             open_select: None,
             dragging: None,
             while_playing: while_playing.clone(),
@@ -737,6 +740,15 @@ impl SarphatApp {
     pub fn set_finished(&mut self, id: &str, finished: bool, cx: &mut Context<Self>) {
         let _ = lock(&self.library).update(id, |r| r.finished = finished);
         cx.notify();
+    }
+
+    /// Space to leave at the left of a top bar for the macOS window buttons.
+    pub fn lights_inset(&self) -> f32 {
+        if cfg!(target_os = "macos") && !self.fullscreen {
+            80.
+        } else {
+            0.
+        }
     }
 
     /// Text of the sentence being read, if any.
