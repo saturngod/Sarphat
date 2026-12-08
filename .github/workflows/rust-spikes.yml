@@ -1,0 +1,56 @@
+name: Rust spikes (Phase 0)
+
+# Phase 0 of RUST_REWRITE_PLAN.md: check that the Rust stack builds and runs
+# on every release target before the port starts.
+#   audio-onnx  : ONNX Runtime (ort, prebuilt binaries) runs a model; cpal opens
+#                 the audio host (CI has no sound card, so "no device" is a pass)
+#   gpui-reader : GPUI + ICU4X build (it opens a window, so CI builds it only)
+
+on:
+  push:
+    branches: [rust-rewrite]
+    paths: ["rust/**", ".github/workflows/rust-spikes.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  spike:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macos-arm64, os: macos-15 }
+          - { name: windows-x64, os: windows-latest }
+          - { name: windows-arm64, os: windows-11-arm }
+          - { name: linux-x64, os: ubuntu-24.04 }
+          - { name: linux-arm64, os: ubuntu-24.04-arm }
+    defaults:
+      run:
+        working-directory: rust/spikes
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust/spikes
+      - name: Linux packages (ALSA, GPUI X11/Wayland/Vulkan)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libasound2-dev libxkbcommon-dev libxkbcommon-x11-dev \
+            libwayland-dev libvulkan-dev libx11-xcb-dev libxcb1-dev libfontconfig-dev libfreetype-dev libssl-dev
+      - name: Build audio-onnx
+        run: cargo build --release -p audio-onnx
+      - name: ONNX Runtime runs a model
+        run: target/release/audio-onnx onnx audio-onnx/testdata/double.onnx
+      - name: Audio host opens
+        run: target/release/audio-onnx play audio-onnx/testdata/tone-24k.wav --allow-no-device
+      - name: Build gpui-reader
+        run: cargo build --release -p gpui-reader
+      - name: Binary sizes
+        run: ls -l target/release/ | grep -E "audio-onnx|gpui-reader" || true

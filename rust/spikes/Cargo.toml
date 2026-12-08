@@ -1,0 +1,10 @@
+# Phase 0 spikes (see RUST_REWRITE_PLAN.md §9). Throwaway code: not part of the app.
+[workspace]
+resolver = "2"
+members = ["gpui-reader", "audio-onnx"]
+
+[profile.release]
+strip = true
+# Thin LTO drops clang's ___isPlatformVersionAtLeast that the static ONNX Runtime
+# needs on macOS (undefined symbol at link). Off for now; see the plan, §11.
+lto = false

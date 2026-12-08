@@ -1,0 +1,11 @@
+[package]
+name = "gpui-reader"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+gpui = "0.2.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+icu_segmenter = "2"

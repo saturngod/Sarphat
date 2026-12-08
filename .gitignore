@@ -7,3 +7,5 @@ build/
 .pytest_cache/
 vendor/qwentts.cpp/
 bin/
+rust/spikes/out/
+rust/**/target/
