@@ -1019,8 +1019,63 @@ impl SarphatApp {
 
     /// Speed, voice and sleep-timer buttons.
     pub fn player_actions(&self, p: &Palette, cx: &mut Context<Self>) -> gpui::Div {
+        div()
+            .flex()
+            .items_center()
+            .gap(px(4.))
+            .child(self.speed_button(p, cx))
+            .child(self.voice_button(p, cx))
+            .child(self.sleep_button(p, cx))
+    }
+
+    pub fn speed_button(&self, p: &Palette, cx: &mut Context<Self>) -> gpui::Stateful<gpui::Div> {
         let rate = self.player.rate();
+        let checked = p.surface2;
+        let speed_label = format!("{}×", format!("{rate:.2}").trim_end_matches('0').trim_end_matches('.'));
+        div()
+            .id("speed")
+            .h(px(34.))
+            .px(px(10.))
+            .flex()
+            .items_center()
+            .rounded(px(6.))
+            .text_size(px(13.))
+            .cursor_pointer()
+            .when(self.menu == Some(Menu::Speed), |d| d.bg(checked))
+            .hover(move |s| s.bg(checked))
+            .on_click(cx.listener(|this, _, _, cx| {
+                this.menu = if this.menu == Some(Menu::Speed) { None } else { Some(Menu::Speed) };
+                cx.notify()
+            }))
+            .child(speed_label)
+    }
+
+    pub fn voice_button(&self, p: &Palette, cx: &mut Context<Self>) -> gpui::Stateful<gpui::Div> {
         let voice = self.current_voice().map(|v| v.name).unwrap_or_else(|| t("No voice"));
+        let checked = p.surface2;
+        div()
+            .id("voice-button")
+            .h(px(34.))
+            .px(px(10.))
+            .flex()
+            .items_center()
+            .gap(px(6.))
+            .min_w_0()
+            .rounded(px(6.))
+            .text_size(px(13.))
+            .cursor_pointer()
+            .when(self.sheet == Some(Sheet::Voice), |d| d.bg(checked))
+            .hover(move |s| s.bg(checked))
+            .on_click(cx.listener(|this, _, _, cx| {
+                this.voice_from_top = false;
+                this.sheet = if this.sheet == Some(Sheet::Voice) { None } else { Some(Sheet::Voice) };
+                cx.notify()
+            }))
+            .child(icon("speech", 16., p.text))
+            .child(div().truncate().child(voice))
+    }
+
+    pub fn sleep_button(&self, p: &Palette, cx: &mut Context<Self>) -> gpui::Stateful<gpui::Div> {
         let sleep_on = self.sleep_deadline.is_some() || self.sleep_end_of_chapter;
         let sleep_text = match (self.sleep_deadline, self.sleep_end_of_chapter) {
             (_, true) => t("End of chapter"),
@@ -1028,73 +1083,26 @@ impl SarphatApp {
             _ => String::new(),
         };
         let checked = p.surface2;
-        let speed_label = format!("{}×", format!("{rate:.2}").trim_end_matches('0').trim_end_matches('.'));
         div()
+            .id("sleep")
+            .h(px(34.))
+            .min_w(px(34.))
+            .px(px(9.))
             .flex()
             .items_center()
+            .justify_center()
             .gap(px(4.))
-            .child(
-                div()
-                    .id("speed")
-                    .h(px(34.))
-                    .px(px(10.))
-                    .flex()
-                    .items_center()
-                    .rounded(px(6.))
-                    .text_size(px(13.))
-                    .cursor_pointer()
-                    .when(self.menu == Some(Menu::Speed), |d| d.bg(checked))
-                    .hover(move |s| s.bg(checked))
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        this.menu = if this.menu == Some(Menu::Speed) { None } else { Some(Menu::Speed) };
-                        cx.notify()
-                    }))
-                    .child(speed_label),
-            )
-            .child(
-                div()
-                    .id("voice-button")
-                    .h(px(34.))
-                    .px(px(10.))
-                    .flex()
-                    .items_center()
-                    .gap(px(6.))
-                    .min_w_0()
-                    .rounded(px(6.))
-                    .text_size(px(13.))
-                    .cursor_pointer()
-                    .when(self.sheet == Some(Sheet::Voice), |d| d.bg(checked))
-                    .hover(move |s| s.bg(checked))
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        this.voice_from_top = false;
-                        this.sheet = if this.sheet == Some(Sheet::Voice) { None } else { Some(Sheet::Voice) };
-                        cx.notify()
-                    }))
-                    .child(icon("speech", 16., p.text))
-                    .child(div().truncate().child(voice)),
-            )
-            .child(
-                div()
-                    .id("sleep")
-                    .h(px(34.))
-                    .min_w(px(34.))
-                    .px(px(9.))
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .gap(px(4.))
-                    .rounded(px(6.))
-                    .text_size(px(12.))
-                    .cursor_pointer()
-                    .when(sleep_on, |d| d.bg(checked))
-                    .hover(move |s| s.bg(checked))
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        this.menu = if this.menu == Some(Menu::Sleep) { None } else { Some(Menu::Sleep) };
-                        cx.notify()
-                    }))
-                    .child(icon("moon", 16., p.text))
-                    .when(!sleep_text.is_empty(), |d| d.child(sleep_text)),
-            )
+            .rounded(px(6.))
+            .text_size(px(12.))
+            .cursor_pointer()
+            .when(sleep_on, |d| d.bg(checked))
+            .hover(move |s| s.bg(checked))
+            .on_click(cx.listener(|this, _, _, cx| {
+                this.menu = if this.menu == Some(Menu::Sleep) { None } else { Some(Menu::Sleep) };
+                cx.notify()
+            }))
+            .child(icon("moon", 16., p.text))
+            .when(!sleep_text.is_empty(), |d| d.child(sleep_text))
     }
 
     /// The open drop-down menu (speed, sleep timer, export, book).

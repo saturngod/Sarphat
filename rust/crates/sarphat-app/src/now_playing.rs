@@ -7,8 +7,8 @@ use crate::i18n::{t, tf};
 use crate::theme::Palette;
 use crate::widgets::*;
 use gpui::{
-    div, list, prelude::*, px, relative, AnyElement, Context, FontWeight, ListAlignment, ListOffset, ListState,
-    MouseButton, SharedString, Window,
+    div, list, prelude::*, px, AnyElement, Context, FontWeight, ListAlignment, ListOffset, ListState, MouseButton,
+    SharedString, Window,
 };
 
 /// One line of the lyrics column.
@@ -23,6 +23,10 @@ pub struct NpLine {
     /// Cached wrap: (width, font size, line byte ranges).
     pub wrapped: Option<(f32, f32, Vec<std::ops::Range<usize>>)>,
 }
+
+const MAX_W: f32 = 1120.;
+const PAD: f32 = 40.;
+const GAP: f32 = 56.;
 
 /// How many sentences sit above the current one when it is scrolled into place.
 const LEAD: usize = 2;
@@ -71,7 +75,10 @@ impl SarphatApp {
                     .and_then(|p| p.segs.iter().find(|(g, _)| *g == i).map(|(_, r)| (p, r.clone())))
                     .map(|(p, r)| {
                         let t = p.text[r.clone()].to_string();
-                        let b = p.breaks.iter().filter(|&&b| b > r.start && b < r.end).map(|b| b - r.start).collect();
+                        let mut b: Vec<usize> =
+                            p.breaks.iter().filter(|&&b| b > r.start && b < r.end).map(|b| b - r.start).collect();
+                        // The end counts too, so the last stretch is measured.
+                        b.push(t.trim_end().len());
                         (t, b)
                     })
                     .unwrap_or_else(|| (s.text().to_string(), Vec::new()));
@@ -167,8 +174,11 @@ impl SarphatApp {
         let cover_h = (vh * 0.46).clamp(220., 420.);
         let cover_w = cover_h * 0.7;
         let vw = f32::from(window.viewport_size().width);
-        // body width − padding − book column − gap − line padding
-        self.np_width = (vw.min(1180.) - 80. - cover_w.max(240.) - 56. - 28.).max(200.);
+        // One centred content width shared by the body and the controls.
+        let content_w = vw.min(MAX_W) - 2. * PAD;
+        let book_w = cover_w.max(240.);
+        let right_w = (content_w - book_w - GAP).max(240.);
+        self.np_width = right_w - 28.;
 
         // ---- header ----
         let header = titlebar(div())
@@ -183,29 +193,6 @@ impl SarphatApp {
                 div().flex_1().flex_basis(px(0.)).child(
                     icon_button("np-close", "chevron-down", p, 18.)
                         .on_click(cx.listener(|this, _, _, cx| this.close_now_playing(cx))),
-                ),
-            )
-            .child(
-                div().flex_1().flex_basis(px(0.)).flex().justify_end().child(
-                    div().flex_none().w(px(220.)).child(
-                        segmented(
-                            "np-tab",
-                            vec![t("Text").into(), t("Chapters").into()],
-                            Some(self.np_tab),
-                            true,
-                            p,
-                            |i| {
-                                cx.listener(move |this, _, _, cx| {
-                                    this.np_tab = i;
-                                    if i == 0 {
-                                        this.scroll_np_to_current();
-                                    }
-                                    cx.notify()
-                                })
-                            },
-                        )
-                        .w_full(),
-                    ),
                 ),
             )
             .child(
@@ -236,7 +223,7 @@ impl SarphatApp {
         // ---- left: cover and book ----
         let book = div()
             .flex_none()
-            .w(px(cover_w.max(240.)))
+            .w(px(book_w))
             .flex()
             .flex_col()
             .items_center()
@@ -361,64 +348,94 @@ impl SarphatApp {
                 .child(rows)
                 .into_any_element()
         };
+        let tabs = div().flex_none().w(px(200.)).child(
+            segmented("np-tab", vec![t("Text").into(), t("Chapters").into()], Some(self.np_tab), true, p, |i| {
+                cx.listener(move |this, _, _, cx| {
+                    this.np_tab = i;
+                    if i == 0 {
+                        this.scroll_np_to_current();
+                    }
+                    cx.notify()
+                })
+            })
+            .w_full(),
+        );
         let right = div()
-            .flex_1()
-            .min_w_0()
+            .flex_none()
+            .w(px(right_w))
             .h_full()
             .flex()
             .flex_col()
             .gap(px(8.))
             .child(
                 div()
-                    .px(px(14.))
-                    .text_size(px(13.))
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(p.accent)
-                    .font_family("Noto Sans Myanmar")
-                    .truncate()
-                    .child(chapter_title),
+                    .flex()
+                    .items_center()
+                    .gap(px(12.))
+                    .pl(px(14.))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .text_size(px(13.))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(p.accent)
+                            .font_family("Noto Sans Myanmar")
+                            .truncate()
+                            .child(chapter_title),
+                    )
+                    .child(tabs),
             )
             .child(div().flex_1().min_h_0().child(content));
 
         let body = div()
             .flex_1()
             .min_h_0()
-            .w_full()
-            .max_w(px(1180.))
+            .w(px(content_w))
             .mx_auto()
-            .px(px(40.))
-            .pt(px(12.))
+            .pt(px(4.))
             .flex()
-            .gap(px(56.))
+            .gap(px(GAP))
             .child(div().h_full().flex().items_center().child(book))
             .child(right);
 
-        // ---- controls ----
+        // ---- controls: as wide as the body above; the scrubber and the
+        // button row share its edges, and the transport sits at its centre ----
         let controls = div()
-            .flex()
             .flex_none()
-            .items_center()
-            .w_full()
-            .max_w(px(1180.))
+            .w(px(content_w))
             .mx_auto()
-            .px(px(40.))
-            .pt(px(8.))
-            .pb(px(22.))
-            .gap(px(16.))
-            .child(div().flex_1().flex_basis(px(0.)))
+            .pt(px(10.))
+            .pb(px(24.))
+            .flex()
+            .flex_col()
+            .gap(px(12.))
+            .child(self.scrubber(p))
             .child(
                 div()
-                    .flex_none()
-                    .w(relative(0.46))
-                    .min_w(px(320.))
                     .flex()
-                    .flex_col()
                     .items_center()
-                    .gap(px(10.))
-                    .child(self.scrubber(p))
-                    .child(self.transport(p, true, cx)),
-            )
-            .child(div().flex_1().flex_basis(px(0.)).flex().justify_end().child(self.player_actions(p, cx)));
+                    .child(
+                        div()
+                            .flex_1()
+                            .flex_basis(px(0.))
+                            .flex()
+                            .items_center()
+                            .gap(px(4.))
+                            .child(self.speed_button(p, cx))
+                            .child(self.sleep_button(p, cx)),
+                    )
+                    .child(self.transport(p, true, cx))
+                    .child(
+                        div()
+                            .flex_1()
+                            .flex_basis(px(0.))
+                            .min_w_0()
+                            .flex()
+                            .justify_end()
+                            .child(self.voice_button(p, cx).max_w(px(150.))),
+                    ),
+            );
 
         div()
             .size_full()
