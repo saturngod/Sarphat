@@ -5,7 +5,7 @@ use crate::i18n::{t, tf};
 use crate::theme::{self, Palette};
 use crate::widgets::*;
 use gpui::{
-    div, font, img, list, prelude::*, px, AnyElement, Context, ElementId, ExternalPaths, Font, FontWeight,
+    div, font, list, prelude::*, px, relative, AnyElement, Context, ElementId, ExternalPaths, Font, FontWeight,
     HighlightStyle, InteractiveText, MouseButton, Pixels, SharedString, StyledText, TextRun, Window,
 };
 use std::ops::Range;
@@ -69,7 +69,10 @@ impl Render for SarphatApp {
                     cx.notify();
                     return;
                 }
-                if this.confirm_delete.take().is_some() {
+                if this.confirm_delete.take().is_some()
+                    || this.confirm_remove.take().is_some()
+                    || this.menu.take().is_some()
+                {
                     cx.notify();
                     return;
                 }
@@ -85,6 +88,8 @@ impl Render for SarphatApp {
             .on_drop(cx.listener(|this, paths: &ExternalPaths, _, cx| this.import(paths.paths().to_vec(), cx)))
             .child(page)
             .when_some(self.sheet, |d, s| d.child(self.render_sheet(s, &p, window, cx)))
+            .when_some(self.menu.clone(), |d, m| d.child(self.render_menu(m, &p, cx)))
+            .when_some(self.confirm_remove.clone(), |d, id| d.child(self.render_confirm_remove(id, &p, cx)))
             .when(self.open_select.is_some(), |d| {
                 d.child(
                     gpui::deferred(div().absolute().inset_0().occlude().on_mouse_down(
@@ -123,216 +128,394 @@ impl SarphatApp {
 
     fn render_library(&mut self, p: &Palette, cx: &mut Context<Self>) -> impl IntoElement {
         let books = self.books();
-        let mut grid = div().flex().flex_wrap().gap_5().p_6();
-        for b in &books {
-            let id = b.id.clone();
-            let id2 = b.id.clone();
-            let cover = self.covers.get(&b.id).cloned().flatten();
-            let progress = b.progress();
-            let hover_bg = p.surface;
-            grid = grid.child(
+        let filtered = !self.query.is_empty() || self.lib_filter != "all";
+        let show_continue = !filtered && self.lib_grid;
+        let cont = if show_continue { self.continue_books() } else { Vec::new() };
+
+        // ---- toolbar ----
+        const SORTS: [&str; 4] = ["recent", "title", "author", "added"];
+        let sort = self.select(
+            "lib-sort",
+            vec![t("Recent"), t("Title"), t("Author"), t("Added")],
+            SORTS.iter().position(|s| *s == self.lib_sort),
+            130.,
+            36.,
+            true,
+            p,
+            cx,
+            |this, i, cx| {
+                this.lib_sort = SORTS[i];
+                cx.notify()
+            },
+        );
+        let grid_view = self.lib_grid;
+        let toolbar = div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(px(8.))
+            .h(px(60.))
+            .pl(px(24.))
+            .pr(px(16.))
+            .child(h_title(t("Library"), 22.))
+            .child(div().flex_1())
+            .when_some(self.export_summary(), |d, s| d.child(self.export_chip(s, p, cx)))
+            .child(
                 div()
-                    .id(ElementId::Name(format!("book-{}", b.id).into()))
-                    .group("book")
-                    .w(px(168.))
+                    .w(px(240.))
+                    .h(px(36.))
                     .flex()
-                    .flex_col()
-                    .gap_2()
-                    .p_2()
-                    .rounded(px(10.))
+                    .items_center()
+                    .gap(px(8.))
+                    .px(px(12.))
+                    .rounded(px(8.))
+                    .bg(p.bg)
+                    .border_1()
+                    .border_color(p.border)
+                    .text_size(px(13.))
+                    .child(icon("search", 14., p.muted))
+                    .child(div().flex_1().min_w_0().child(self.search.clone())),
+            )
+            .child(sort)
+            .child(icon_button("lib-view", if grid_view { "list" } else { "layout-grid" }, p, 16.).on_click(
+                cx.listener(|this, _, _, cx| {
+                    this.lib_grid = !this.lib_grid;
+                    cx.notify()
+                }),
+            ))
+            .child(icon_button("lib-settings", "settings", p, 16.).on_click(cx.listener(|this, _, _, cx| {
+                this.open_settings(0);
+                cx.notify()
+            })))
+            .child(
+                pill("lib-add", t("Add books"), Some("plus"), Btn::Primary, false, p)
+                    .on_click(cx.listener(|this, _, _, cx| this.import_dialog(cx))),
+            );
+
+        // ---- filters ----
+        let mut filters = div().flex().flex_none().gap(px(6.)).px(px(24.)).pt(px(4.)).pb(px(16.));
+        for (key, label) in
+            [("all", t("All")), ("reading", t("Reading")), ("finished", t("Finished")), ("exported", t("Exported"))]
+        {
+            let on = self.lib_filter == key;
+            let hover = p.surface;
+            filters = filters.child(
+                div()
+                    .id(eid("filter", key))
+                    .h(px(30.))
+                    .px(px(12.))
+                    .flex()
+                    .items_center()
+                    .rounded(px(8.))
+                    .text_size(px(13.))
                     .cursor_pointer()
-                    .hover(move |s| s.bg(hover_bg))
-                    .on_click(cx.listener(move |this, _, _, cx| this.open_book(&id, false, cx)))
-                    .child(
-                        div()
-                            .relative()
-                            .w(px(152.))
-                            .h(px(224.))
-                            .rounded(px(6.))
-                            .overflow_hidden()
-                            .bg(p.surface2)
-                            .border_1()
-                            .border_color(p.border)
-                            .child(match cover {
-                                Some(image) => {
-                                    img(image).size_full().object_fit(gpui::ObjectFit::Cover).into_any_element()
-                                }
-                                None => div()
-                                    .size_full()
-                                    .flex()
-                                    .items_center()
-                                    .justify_center()
-                                    .p_3()
-                                    .text_size(px(15.))
-                                    .text_color(p.muted)
-                                    .child(b.title.clone())
-                                    .into_any_element(),
-                            })
-                            .child(
-                                div()
-                                    .absolute()
-                                    .top_1()
-                                    .right_1()
-                                    .invisible()
-                                    .group_hover("book", |s| s.visible())
-                                    .child(
-                                        div()
-                                            .id(ElementId::Name(format!("del-{}", b.id).into()))
-                                            .p_1()
-                                            .rounded(px(6.))
-                                            .bg(p.bg.opacity(0.9))
-                                            .hover(|s| s.opacity(0.8))
-                                            .child(icon("trash-2", 15., p.danger))
-                                            .on_click(cx.listener(move |this, _, _, cx| {
-                                                cx.stop_propagation();
-                                                this.remove_book(&id2, cx)
-                                            })),
-                                    ),
-                            ),
-                    )
-                    .child(progress_bar(progress, p, 3.))
-                    .child(div().text_size(px(14.)).line_height(px(22.)).line_clamp(2).child(b.title.clone()))
-                    .child(div().text_size(px(12.)).text_color(p.muted).truncate().child(b.author.clone())),
+                    .when(on, |d| d.bg(p.surface2).font_weight(FontWeight::SEMIBOLD))
+                    .when(!on, |d| d.text_color(p.muted).hover(move |s| s.bg(hover)))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.lib_filter = key;
+                        cx.notify()
+                    }))
+                    .child(label),
             );
         }
-        let empty = books.is_empty();
-        let no_books_at_all = self.library.lock().map(|l| l.books.is_empty()).unwrap_or(true);
+
+        // ---- content ----
+        let mut body = div().flex().flex_col().gap(px(16.)).pb(px(32.));
+        if self.importing {
+            body = body.child(muted(t("Importing…"), p).px(px(24.)));
+        }
+        if !cont.is_empty() {
+            let mut row = div().flex().flex_wrap().gap(px(16.));
+            for b in &cont {
+                let (id, id2) = (b.id.clone(), b.id.clone());
+                let chapter = b.chapter_titles.get(b.last_chapter).cloned().unwrap_or_default();
+                row = row.child(
+                    div()
+                        .w(px(400.))
+                        .h(px(150.))
+                        .flex()
+                        .gap(px(14.))
+                        .p(px(12.))
+                        .pr(px(16.))
+                        .rounded(px(10.))
+                        .bg(p.surface)
+                        .border_1()
+                        .border_color(p.border)
+                        .child(cover(self.covers.get(&b.id).cloned().flatten(), &b.title, 84., 126., p))
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .flex()
+                                .flex_col()
+                                .gap(px(4.))
+                                .child(
+                                    div()
+                                        .text_size(px(15.))
+                                        .font_weight(FontWeight::SEMIBOLD)
+                                        .line_clamp(2)
+                                        .child(b.title.clone()),
+                                )
+                                .child(muted(chapter, p).text_size(px(13.)).truncate())
+                                .child(muted(format!("{}%", (b.progress() * 100.).round()), p).text_size(px(13.)))
+                                .child(div().flex_1())
+                                .child(
+                                    div()
+                                        .flex()
+                                        .gap(px(8.))
+                                        .child(
+                                            pill(
+                                                eid("resume", &b.id),
+                                                t("Resume listening"),
+                                                Some("play"),
+                                                Btn::Primary,
+                                                false,
+                                                p,
+                                            )
+                                            .flex_1()
+                                            .min_w_0()
+                                            .on_click(cx.listener(move |this, _, _, cx| this.open_book(&id, true, cx))),
+                                        )
+                                        .child(
+                                            pill(eid("open", &b.id), t("Open"), None, Btn::Default, false, p).on_click(
+                                                cx.listener(move |this, _, _, cx| this.open_book(&id2, false, cx)),
+                                            ),
+                                        ),
+                                ),
+                        ),
+                );
+            }
+            body = body.child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(10.))
+                    .px(px(24.))
+                    .child(
+                        div()
+                            .text_size(px(15.))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(p.muted)
+                            .child(t("Continue")),
+                    )
+                    .child(row),
+            );
+        }
+        if !books.is_empty() && self.lib_grid {
+            let mut grid = div().flex().flex_wrap().gap(px(22.)).px(px(24.));
+            for b in &books {
+                let id = b.id.clone();
+                let mid = b.id.clone();
+                let progress = b.progress();
+                let exported = !b.exported.is_empty();
+                grid = grid.child(
+                    div()
+                        .id(eid("book", &b.id))
+                        .group("book")
+                        .w(px(150.))
+                        .flex()
+                        .flex_col()
+                        .gap(px(6.))
+                        .cursor_pointer()
+                        .on_click(cx.listener(move |this, _, _, cx| this.open_book(&id, false, cx)))
+                        .on_mouse_down(
+                            MouseButton::Right,
+                            cx.listener(move |this, ev: &gpui::MouseDownEvent, _, cx| {
+                                this.menu = Some(Menu::Book(mid.clone(), ev.position));
+                                cx.notify()
+                            }),
+                        )
+                        .child(
+                            cover(self.covers.get(&b.id).cloned().flatten(), &b.title, 150., 210., p)
+                                .group_hover("book", |s| s.border_color(p.accent))
+                                .when(progress > 0.0, |d| {
+                                    d.child(
+                                        div()
+                                            .absolute()
+                                            .right(px(6.))
+                                            .bottom(px(6.))
+                                            .px(px(6.))
+                                            .h(px(20.))
+                                            .flex()
+                                            .items_center()
+                                            .rounded(px(10.))
+                                            .bg(gpui::black().opacity(0.62))
+                                            .text_color(gpui::white())
+                                            .text_size(px(11.))
+                                            .font_weight(FontWeight::SEMIBOLD)
+                                            .child(if b.finished {
+                                                "✓".to_string()
+                                            } else {
+                                                format!("{}%", (progress * 100.).round())
+                                            }),
+                                    )
+                                })
+                                .when(exported, |d| {
+                                    d.child(
+                                        div()
+                                            .absolute()
+                                            .left(px(6.))
+                                            .top(px(6.))
+                                            .size(px(24.))
+                                            .rounded_full()
+                                            .bg(p.accent)
+                                            .flex()
+                                            .items_center()
+                                            .justify_center()
+                                            .child(icon("headphones", 13., p.accent_text)),
+                                    )
+                                }),
+                        )
+                        .child(
+                            div()
+                                .text_size(px(13.))
+                                .line_height(px(18.))
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .line_clamp(2)
+                                .child(b.title.clone()),
+                        )
+                        .child(muted(b.author.clone(), p).truncate()),
+                );
+            }
+            body = body.child(grid);
+        }
+        if !books.is_empty() && !self.lib_grid {
+            let head = |s: String| div().text_size(px(13.)).text_color(p.muted).child(s);
+            let mut list = div().flex().flex_col().px(px(24.)).child(
+                div()
+                    .flex()
+                    .gap_2()
+                    .h(px(32.))
+                    .items_center()
+                    .px(px(6.))
+                    .child(head(t("Title")).flex_1())
+                    .child(head(t("Author")).w(px(220.)))
+                    .child(head(t("Progress")).w(px(80.)))
+                    .child(head(t("Last opened")).w(px(140.))),
+            );
+            for b in &books {
+                let id = b.id.clone();
+                let mid = b.id.clone();
+                let hover = p.surface;
+                let opened = if b.last_opened > 0.0 { fmt_date(b.last_opened) } else { "—".into() };
+                list = list.child(
+                    div()
+                        .id(eid("row", &b.id))
+                        .flex()
+                        .gap_2()
+                        .items_center()
+                        .h(px(40.))
+                        .px(px(6.))
+                        .rounded(px(6.))
+                        .text_size(px(13.))
+                        .cursor_pointer()
+                        .hover(move |s| s.bg(hover))
+                        .on_click(cx.listener(move |this, _, _, cx| this.open_book(&id, false, cx)))
+                        .on_mouse_down(
+                            MouseButton::Right,
+                            cx.listener(move |this, ev: &gpui::MouseDownEvent, _, cx| {
+                                this.menu = Some(Menu::Book(mid.clone(), ev.position));
+                                cx.notify()
+                            }),
+                        )
+                        .child(div().flex_1().min_w_0().truncate().child(b.title.clone()))
+                        .child(div().w(px(220.)).truncate().child(b.author.clone()))
+                        .child(div().w(px(80.)).child(format!("{}%", (b.progress() * 100.).round())))
+                        .child(div().w(px(140.)).child(opened)),
+                );
+            }
+            body = body.child(list);
+        }
+        if books.is_empty() {
+            let (title, sub) = if !self.query.is_empty() {
+                (tf("No books match “%1”", &[&self.query]), t("Try a different title or author."))
+            } else {
+                match self.lib_filter {
+                    "reading" => (t("No books in progress"), t("Books you have started listening to appear here.")),
+                    "finished" => (t("No finished books"), t("Books you finish, or mark as finished, appear here.")),
+                    "exported" => (t("No exported books"), t("Books you export to MP3 appear here.")),
+                    _ => (
+                        t("Drop an EPUB here"),
+                        t("Books you add are copied into your library and read aloud in Burmese."),
+                    ),
+                }
+            };
+            let action = if filtered {
+                pill(
+                    "empty-reset",
+                    if self.query.is_empty() { t("Show all books") } else { t("Clear search") },
+                    None,
+                    Btn::Default,
+                    false,
+                    p,
+                )
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.lib_filter = "all";
+                    this.query.clear();
+                    this.search.update(cx, |i, cx| i.set_text("", cx));
+                    cx.notify()
+                }))
+            } else {
+                pill("empty-add", t("Add books"), Some("plus"), Btn::Primary, false, p)
+                    .on_click(cx.listener(|this, _, _, cx| this.import_dialog(cx)))
+            };
+            body = body.child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .items_center()
+                    .gap(px(14.))
+                    .pt(px(80.))
+                    .child(icon("book-open", 72., p.muted))
+                    .child(div().text_size(px(20.)).child(title))
+                    .child(div().text_size(px(13.)).text_color(p.muted).child(sub))
+                    .child(action),
+            );
+        }
+
         div()
             .size_full()
             .flex()
             .flex_col()
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_3()
-                    .px_6()
-                    .py_3()
-                    .border_b_1()
-                    .border_color(p.border)
-                    .child(icon("library", 20., p.accent))
-                    .child(div().text_size(px(20.)).font_weight(FontWeight::SEMIBOLD).child(t("Library")))
-                    .child(div().flex_1())
-                    .child(
-                        div()
-                            .w(px(260.))
-                            .flex()
-                            .items_center()
-                            .gap_2()
-                            .px_2()
-                            .py_1()
-                            .rounded(px(6.))
-                            .bg(p.surface)
-                            .border_1()
-                            .border_color(p.border)
-                            .text_size(px(13.))
-                            .child(icon("search", 14., p.muted))
-                            .child(self.search.clone()),
-                    )
-                    .child(
-                        button("import", t("Import EPUB"), p, true)
-                            .on_click(cx.listener(|this, _, _, cx| this.import_dialog(cx))),
-                    )
-                    .child(icon_button("models", "audio-lines", p, 18.).on_click(cx.listener(|this, _, _, cx| {
-                        this.open_settings(1);
-                        cx.notify()
-                    })))
-                    .child(icon_button("settings", "settings", p, 18.).on_click(cx.listener(|this, _, _, cx| {
-                        this.open_settings(0);
-                        cx.notify()
-                    }))),
-            )
-            .child(
-                div()
-                    .id("library-scroll")
-                    .flex_1()
-                    .overflow_y_scroll()
-                    .when(self.importing, |d| d.child(div().px_6().pt_3().child(muted(t("Importing…"), p))))
-                    .when(empty, |d| {
-                        d.child(
-                            div()
-                                .flex()
-                                .flex_col()
-                                .items_center()
-                                .justify_center()
-                                .gap_3()
-                                .pt(px(120.))
-                                .child(icon("book-open", 40., p.muted))
-                                .child(div().text_size(px(15.)).text_color(p.muted).child(if no_books_at_all {
-                                    t("Drop EPUB files here, or click Import EPUB.")
-                                } else {
-                                    t("No books match your search.")
-                                })),
-                        )
-                    })
-                    .child(grid),
-            )
-            .when(self.player.is_active() || self.reader.is_generating(), |d| d.child(self.render_mini_player(p, cx)))
-            .when_some(self.export_summary(), |d, s| d.child(self.render_export_pill(s, p, cx)))
+            .child(toolbar)
+            .child(filters)
+            .child(div().id("library-scroll").flex_1().min_h_0().overflow_y_scroll().child(body))
+            .when(self.book_id.is_some() && (self.player.is_active() || self.reader.is_generating()), |d| {
+                d.child(self.render_player(p, cx))
+            })
     }
 
-    fn render_mini_player(&self, p: &Palette, cx: &mut Context<Self>) -> impl IntoElement {
-        let title = self.record().map(|r| r.title).unwrap_or_default();
-        let playing = self.reader.is_playing();
-        div()
-            .id("mini")
-            .flex()
-            .items_center()
-            .gap_3()
-            .px_6()
-            .py_2()
-            .border_t_1()
-            .border_color(p.border)
-            .bg(p.surface)
-            .cursor_pointer()
-            .on_click(cx.listener(|this, _, _, cx| {
-                if this.book_id.is_some() {
-                    this.page = Page::Reader;
-                    cx.notify()
-                }
-            }))
-            .child(icon("headphones", 16., p.accent))
-            .child(div().flex_1().truncate().text_size(px(13.)).child(title))
-            .child(icon_button("mini-play", if playing { "pause" } else { "play" }, p, 16.).on_click(cx.listener(
-                |this, _, _, cx| {
-                    cx.stop_propagation();
-                    this.play_pause(cx)
-                },
-            )))
-    }
-
-    pub fn render_export_pill(
+    /// Export status in a toolbar: progress and count; click for Pause · Cancel · Show folder.
+    pub fn export_chip(
         &self,
         (frac, text, paused): (f64, String, bool),
         p: &Palette,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
+        let hover = p.surface2;
         div()
+            .id("export-chip")
             .flex()
+            .flex_none()
             .items_center()
-            .gap_3()
-            .px_6()
-            .py_2()
-            .border_t_1()
-            .border_color(p.border)
+            .gap(px(8.))
+            .h(px(34.))
+            .pl(px(10.))
+            .pr(px(14.))
+            .max_w(px(360.))
+            .rounded(px(17.))
             .bg(p.surface)
-            .child(icon("arrow-down-to-line", 15., p.accent))
-            .child(div().w(px(140.)).child(progress_bar(frac, p, 4.)))
-            .child(div().flex_1().truncate().text_size(px(12.)).text_color(p.muted).child(text))
-            .child(button("export-pause", if paused { t("Resume") } else { t("Pause") }, p, false).on_click(
-                cx.listener(move |this, _, _, cx| {
-                    if this.exporter.is_paused() {
-                        this.exporter.resume()
-                    } else {
-                        this.exporter.pause()
-                    }
-                    cx.notify()
-                }),
-            ))
-            .child(button("export-cancel", t("Cancel"), p, false).on_click(cx.listener(|this, _, _, cx| {
-                this.exporter.cancel(None);
+            .border_1()
+            .border_color(p.border)
+            .cursor_pointer()
+            .hover(move |s| s.bg(hover))
+            .on_click(cx.listener(|this, _, _, cx| {
+                this.menu = if this.menu == Some(Menu::Export) { None } else { Some(Menu::Export) };
                 cx.notify()
-            })))
+            }))
+            .child(icon(if paused { "pause" } else { "arrow-down-to-line" }, 14., p.accent))
+            .child(div().w(px(36.)).flex_none().child(progress_bar(frac, p, 4.)))
+            .child(div().min_w_0().truncate().text_size(px(12.)).child(format!("{}% · {text}", (frac * 100.).round())))
     }
 
     // ================================================================
@@ -344,69 +527,124 @@ impl SarphatApp {
         let title = rec.as_ref().map(|r| r.title.clone()).unwrap_or_default();
         let chapter_title =
             self.book.as_ref().and_then(|b| b.chapters.get(self.chapter)).map(|c| c.title.clone()).unwrap_or_default();
-        let n = self.book.as_ref().map(|b| b.chapters.len()).unwrap_or(0);
+        // Both sides share the width, so the title sits at the true centre.
+        let side = |d: gpui::Div| d.flex_1().flex_basis(px(0.)).min_w_0().flex().items_center().gap(px(4.));
+        let top = div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .h(px(62.))
+            .px(px(10.))
+            .gap(px(8.))
+            .border_b_1()
+            .border_color(p.border)
+            .child(
+                side(div())
+                    .child(
+                        icon_button("back", "arrow-left", p, 16.)
+                            .on_click(cx.listener(|this, _, _, cx| this.close_book(cx))),
+                    )
+                    .child(icon_button("contents", "list", p, 16.).on_click(cx.listener(|this, _, _, cx| {
+                        this.sheet = if this.sheet == Some(Sheet::Contents) { None } else { Some(Sheet::Contents) };
+                        cx.notify()
+                    }))),
+            )
+            .child(
+                div()
+                    .flex_none()
+                    .w(relative(0.42))
+                    .flex()
+                    .flex_col()
+                    .items_center()
+                    .child(
+                        div().max_w_full().truncate().text_size(px(13.)).font_weight(FontWeight::SEMIBOLD).child(title),
+                    )
+                    .child(muted(chapter_title, p).max_w_full().truncate()),
+            )
+            .child(
+                side(div())
+                    .justify_end()
+                    .when_some(self.export_summary(), |d, s| d.child(self.export_chip(s, p, cx)))
+                    .child(icon_button("appearance", "type", p, 16.).on_click(cx.listener(|this, _, _, cx| {
+                        this.sheet = if this.sheet == Some(Sheet::Appearance) { None } else { Some(Sheet::Appearance) };
+                        cx.notify()
+                    })))
+                    .child(icon_button("voice-top", "speech", p, 16.).on_click(cx.listener(|this, _, _, cx| {
+                        this.voice_from_top = true;
+                        this.sheet = if this.sheet == Some(Sheet::Voice) { None } else { Some(Sheet::Voice) };
+                        cx.notify()
+                    })))
+                    .child(icon_button("export", "share", p, 16.).on_click(cx.listener(|this, _, _, cx| {
+                        this.open_export();
+                        cx.notify()
+                    })))
+                    .child(
+                        icon_button("highlight", "pencil", p, 16.)
+                            .on_click(cx.listener(|this, _, _, cx| this.add_bookmark("yellow", cx))),
+                    )
+                    .child(
+                        icon_button("bookmark", "bookmark-plus", p, 16.)
+                            .on_click(cx.listener(|this, _, _, cx| this.add_bookmark("", cx))),
+                    ),
+            );
         div()
             .size_full()
             .flex()
             .flex_col()
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .px_3()
-                    .py_2()
-                    .border_b_1()
-                    .border_color(p.border)
-                    .child(
-                        icon_button("back", "arrow-left", p, 18.)
-                            .on_click(cx.listener(|this, _, _, cx| this.close_book(cx))),
-                    )
-                    .child(icon_button("contents", "list", p, 18.).on_click(cx.listener(|this, _, _, cx| {
-                        this.sheet = Some(Sheet::Contents);
-                        cx.notify()
-                    })))
-                    .child(
-                        div()
-                            .flex_1()
-                            .flex()
-                            .flex_col()
-                            .overflow_hidden()
-                            .child(div().text_size(px(14.)).font_weight(FontWeight::SEMIBOLD).truncate().child(title))
-                            .child(div().text_size(px(12.)).text_color(p.muted).truncate().child(format!(
-                                "{} · {}",
-                                chapter_title,
-                                tf("Chapter %1 of %2", &[&(self.chapter + 1).to_string(), &n.to_string()])
-                            ))),
-                    )
-                    .child(
-                        icon_button("bookmark", "bookmark-plus", p, 18.)
-                            .on_click(cx.listener(|this, _, _, cx| this.add_bookmark("", cx))),
-                    )
-                    .child(
-                        icon_button("highlight", "pencil", p, 18.)
-                            .on_click(cx.listener(|this, _, _, cx| this.add_bookmark("yellow", cx))),
-                    )
-                    .child(icon_button("appearance", "type", p, 18.).on_click(cx.listener(|this, _, _, cx| {
-                        this.sheet = Some(Sheet::Appearance);
-                        cx.notify()
-                    })))
-                    .child(icon_button("export", "share", p, 18.).on_click(cx.listener(|this, _, _, cx| {
-                        this.open_export();
-                        cx.notify()
-                    })))
-                    .child(icon_button("settings2", "settings", p, 18.).on_click(cx.listener(|this, _, _, cx| {
-                        this.open_settings(0);
-                        cx.notify()
-                    }))),
-            )
+            .child(top)
             .child(
                 list(self.list.clone(), cx.processor(|this, ix, window, cx| this.render_para(ix, window, cx)))
                     .flex_1()
                     .pt_4(),
             )
-            .when_some(self.export_summary(), |d, s| d.child(self.render_export_pill(s, p, cx)))
+            .child(self.render_book_progress(rec.as_ref(), p))
             .child(self.render_player(p, cx))
+    }
+
+    /// Book progress with chapter ticks, and the chapter's time left.
+    fn render_book_progress(&self, rec: Option<&sarphat_core::BookRecord>, p: &Palette) -> impl IntoElement {
+        let chars: Vec<f64> = rec.map(|r| r.chapter_chars.iter().map(|c| *c as f64).collect()).unwrap_or_default();
+        let total: f64 = chars.iter().sum::<f64>().max(1.0);
+        let (e, t_) = self.elapsed_total();
+        let in_chapter = if t_ > 0.0 { e / t_ } else { 0.0 };
+        let before: f64 = chars.iter().take(self.chapter).sum();
+        let here = chars.get(self.chapter).copied().unwrap_or(0.0);
+        let frac = ((before + here * in_chapter) / total).clamp(0.0, 1.0);
+        let n = rec.map(|r| r.chapter_titles.len()).unwrap_or(0);
+        let left = (t_ - e).max(0.0) / self.player.rate().max(0.1);
+        let mut track = div()
+            .relative()
+            .h(px(3.))
+            .rounded(px(1.5))
+            .bg(p.surface2)
+            .child(div().h_full().rounded(px(1.5)).bg(p.accent).w(relative(frac as f32)));
+        let mut acc = 0.0;
+        for c in chars.iter().take(chars.len().saturating_sub(1)) {
+            acc += c;
+            track = track.child(
+                div().absolute().top(px(-2.)).left(relative((acc / total) as f32)).w(px(2.)).h(px(7.)).bg(p.border),
+            );
+        }
+        div()
+            .flex()
+            .flex_none()
+            .flex_col()
+            .items_center()
+            .gap(px(3.))
+            .h(px(36.))
+            .px(px(24.))
+            .pt(px(6.))
+            .child(div().w_full().child(track))
+            .child(
+                muted(
+                    tf(
+                        "Chapter %1 of %2 · %3 left in chapter",
+                        &[&(self.chapter + 1).to_string(), &n.to_string(), &fmt_long(left)],
+                    ),
+                    p,
+                )
+                .text_size(px(11.)),
+            )
     }
 
     fn reading_font(&self) -> SharedString {
@@ -540,185 +778,502 @@ impl SarphatApp {
         div().w_full().child(col).into_any_element()
     }
 
+    /// The player bar (QML `MiniPlayer`): book and sentence on the left,
+    /// transport and scrubber in the centre, speed, voice, sleep and follow on the right.
     fn render_player(&mut self, p: &Palette, cx: &mut Context<Self>) -> impl IntoElement {
         let playing = self.reader.is_playing();
+        let busy = self.reader.is_buffering() || matches!(self.model_state, ModelState::Loading(_));
         let (elapsed, total) = self.elapsed_total();
         let rate = self.player.rate();
-        let status = match &self.model_state {
-            ModelState::Loading(m) => m.clone(),
-            ModelState::Error(e) => tf("Model error: %1", &[e]),
-            _ if self.reader.is_buffering() => t("Preparing audio…"),
-            _ if !self.reader.error().is_empty() => self.reader.error(),
-            _ => String::new(),
+        let error = match &self.model_state {
+            ModelState::Error(e) => Some(tf("Model error: %1", &[e])),
+            _ if !self.reader.error().is_empty() => Some(self.reader.error()),
+            _ => None,
         };
+        let status = match &self.model_state {
+            ModelState::Loading(m) => Some(m.clone()),
+            _ if self.reader.is_buffering() => Some(t("Preparing audio…")),
+            _ => None,
+        };
+        let line = error
+            .clone()
+            .or(status)
+            .or_else(|| self.current_sentence())
+            .unwrap_or_else(|| t("Press play or click a sentence to listen"));
         let voice = self.current_voice().map(|v| v.name).unwrap_or_else(|| t("No voice"));
-        let model = sarphat_core::models::get(&self.settings.model_id).map(|s| s.display_name).unwrap_or("");
-        let sleep = match (self.sleep_deadline, self.sleep_end_of_chapter) {
+        let rec = self.record();
+        let book_title = rec.as_ref().map(|r| r.title.clone()).unwrap_or_default();
+        let chapter_title = rec.as_ref().and_then(|r| r.chapter_titles.get(self.chapter).cloned()).unwrap_or_default();
+        let cover_img = self.book_id.as_ref().and_then(|id| self.covers.get(id).cloned().flatten());
+        let sleep_on = self.sleep_deadline.is_some() || self.sleep_end_of_chapter;
+        let sleep_text = match (self.sleep_deadline, self.sleep_end_of_chapter) {
             (_, true) => t("End of chapter"),
             (Some(d), _) => fmt_time(d.saturating_duration_since(std::time::Instant::now()).as_secs_f64()),
             _ => String::new(),
         };
-        let frac = if total > 0.0 { elapsed / total } else { 0.0 };
         let follow = self.follow;
-        div()
+        let audio = total > 0.0;
+        let frac = if total > 0.0 { elapsed / total } else { 0.0 };
+        let ready_frac = {
+            let states = self.reader.segment_states();
+            let n = states.len().max(1);
+            states.iter().filter(|s| **s == sarphat_tts::reader::SegmentState::Ready).count() as f64 / n as f64
+        };
+        let in_reader = self.page == Page::Reader;
+        let side = |d: gpui::Div| d.flex_1().flex_basis(px(0.)).min_w_0().flex().items_center();
+        let checked = p.surface2;
+
+        let left = side(div())
+            .id("player-book")
+            .gap(px(10.))
+            .when(!in_reader, |d| {
+                d.cursor_pointer().on_click(cx.listener(|this, _, _, cx| {
+                    if this.book_id.is_some() {
+                        this.page = Page::Reader;
+                        cx.notify()
+                    }
+                }))
+            })
+            .child(cover(cover_img, &book_title, 40., 56., p))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .flex()
+                    .flex_col()
+                    .gap(px(2.))
+                    .child(div().text_size(px(13.)).font_weight(FontWeight::SEMIBOLD).truncate().child(chapter_title))
+                    .child(
+                        div()
+                            .text_size(px(12.))
+                            .truncate()
+                            .text_color(if error.is_some() { p.danger } else { p.muted })
+                            .child(line),
+                    )
+                    .when(error.is_some(), |d| {
+                        d.child(
+                            div()
+                                .flex()
+                                .gap(px(6.))
+                                .pt(px(2.))
+                                .child(pill("retry", t("Retry"), None, Btn::Default, true, p).h(px(24.)).on_click(
+                                    cx.listener(|this, _, _, cx| {
+                                        let n = this.current.unwrap_or(this.pending_segment);
+                                        this.read_from(n, cx)
+                                    }),
+                                ))
+                                .when(self.settings.model_id != "nara-mini-v1", |d| {
+                                    d.child(
+                                        pill("to-nara", t("Switch to Nara"), None, Btn::Default, true, p)
+                                            .h(px(24.))
+                                            .on_click(cx.listener(|this, _, _, cx| this.set_model("nara-mini-v1", cx))),
+                                    )
+                                }),
+                        )
+                    }),
+            );
+
+        let transport = div()
+            .flex()
+            .items_center()
+            .justify_center()
+            .gap(px(6.))
+            .child(
+                icon_button("prev-sent", "skip-back", p, 16.)
+                    .on_click(cx.listener(|this, _, _, _| this.reader.previous())),
+            )
+            .child(
+                icon_button("back15", "rotate-ccw", p, 16.)
+                    .on_click(cx.listener(|this, _, _, _| this.reader.skip_seconds(-15.0))),
+            )
+            .child(
+                div()
+                    .id("play")
+                    .size(px(46.))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .rounded_full()
+                    .bg(p.accent)
+                    .when(busy, |d| d.opacity(0.6))
+                    .cursor_pointer()
+                    .hover(|s| s.opacity(0.9))
+                    .on_click(cx.listener(|this, _, _, cx| this.play_pause(cx)))
+                    .child(icon(if playing { "pause" } else { "play" }, 18., p.accent_text)),
+            )
+            .child(
+                icon_button("fwd15", "rotate-cw", p, 16.)
+                    .on_click(cx.listener(|this, _, _, _| this.reader.skip_seconds(15.0))),
+            )
+            .child(
+                icon_button("next-sent", "skip-forward", p, 16.)
+                    .on_click(cx.listener(|this, _, _, _| this.reader.next())),
+            );
+        let scrubber = div()
+            .flex()
+            .items_center()
+            .gap(px(8.))
+            .w_full()
+            .text_size(px(11.))
+            .text_color(p.muted)
+            .child(fmt_time(elapsed / rate.max(0.1)))
+            .child(
+                div()
+                    .flex_1()
+                    .relative()
+                    .h(px(4.))
+                    .rounded(px(2.))
+                    .bg(p.surface2)
+                    .child(
+                        div()
+                            .absolute()
+                            .left_0()
+                            .top_0()
+                            .h_full()
+                            .rounded(px(2.))
+                            .bg(p.accent.opacity(0.28))
+                            .w(relative(ready_frac as f32)),
+                    )
+                    .child(
+                        div()
+                            .absolute()
+                            .left_0()
+                            .top_0()
+                            .h_full()
+                            .rounded(px(2.))
+                            .bg(p.accent)
+                            .w(relative(frac.clamp(0.0, 1.0) as f32)),
+                    ),
+            )
+            .child(format!("-{}", fmt_time((total - elapsed).max(0.0) / rate.max(0.1))));
+        let center = div()
+            .flex_none()
+            .w(relative(0.36))
+            .min_w(px(260.))
             .flex()
             .flex_col()
-            .gap_1()
-            .px_5()
-            .pt_2()
-            .pb_3()
+            .items_center()
+            .gap(px(4.))
+            .child(transport)
+            .when(audio, |d| d.child(scrubber));
+
+        let speed_label = format!("{}×", format!("{rate:.2}").trim_end_matches('0').trim_end_matches('.'));
+        let right = side(div())
+            .justify_end()
+            .gap(px(4.))
+            .child(
+                div()
+                    .id("speed")
+                    .h(px(34.))
+                    .px(px(10.))
+                    .flex()
+                    .items_center()
+                    .rounded(px(6.))
+                    .text_size(px(13.))
+                    .cursor_pointer()
+                    .when(self.menu == Some(Menu::Speed), |d| d.bg(checked))
+                    .hover(move |s| s.bg(checked))
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.menu = if this.menu == Some(Menu::Speed) { None } else { Some(Menu::Speed) };
+                        cx.notify()
+                    }))
+                    .child(speed_label),
+            )
+            .child(
+                div()
+                    .id("voice-button")
+                    .h(px(34.))
+                    .px(px(10.))
+                    .flex()
+                    .items_center()
+                    .gap(px(6.))
+                    .min_w_0()
+                    .rounded(px(6.))
+                    .text_size(px(13.))
+                    .cursor_pointer()
+                    .when(self.sheet == Some(Sheet::Voice), |d| d.bg(checked))
+                    .hover(move |s| s.bg(checked))
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.voice_from_top = false;
+                        this.sheet = if this.sheet == Some(Sheet::Voice) { None } else { Some(Sheet::Voice) };
+                        cx.notify()
+                    }))
+                    .child(icon("speech", 16., p.text))
+                    .child(div().truncate().child(voice)),
+            )
+            .child(
+                div()
+                    .id("sleep")
+                    .h(px(34.))
+                    .min_w(px(34.))
+                    .px(px(9.))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .gap(px(4.))
+                    .rounded(px(6.))
+                    .text_size(px(12.))
+                    .cursor_pointer()
+                    .when(sleep_on, |d| d.bg(checked))
+                    .hover(move |s| s.bg(checked))
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.menu = if this.menu == Some(Menu::Sleep) { None } else { Some(Menu::Sleep) };
+                        cx.notify()
+                    }))
+                    .child(icon("moon", 16., p.text))
+                    .when(!sleep_text.is_empty(), |d| d.child(sleep_text)),
+            )
+            .child(icon_button("follow", "scroll-text", p, 16.).when(follow, |d| d.bg(checked)).on_click(cx.listener(
+                |this, _, _, cx| {
+                    this.follow = !this.follow;
+                    this.settings.follow_along = this.follow;
+                    this.save_settings();
+                    if this.follow {
+                        let c = this.current;
+                        this.set_current(c);
+                    }
+                    this.show_toast(if this.follow { t("Follow along: on") } else { t("Follow along: off") });
+                    cx.notify()
+                },
+            )));
+
+        div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(px(16.))
+            .h(px(if audio { 92. } else { 72. }))
+            .px(px(16.))
             .border_t_1()
             .border_color(p.border)
             .bg(p.surface)
-            .child(progress_bar(frac, p, 3.))
-            .child(
-                div()
-                    .flex()
-                    .justify_between()
-                    .text_size(px(11.))
-                    .text_color(p.muted)
-                    .child(fmt_time(elapsed / rate.max(0.1)))
-                    .child(
-                        div()
-                            .text_color(if matches!(self.model_state, ModelState::Error(_)) {
-                                p.danger
-                            } else {
-                                p.muted
-                            })
-                            .child(status),
-                    )
-                    .child(format!("-{}", fmt_time((total - elapsed).max(0.0) / rate.max(0.1)))),
-            )
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .child(
-                        div()
-                            .id("voice-button")
-                            .flex()
-                            .items_center()
-                            .gap_2()
-                            .px_2()
-                            .py_1()
-                            .rounded(px(6.))
-                            .cursor_pointer()
-                            .hover(|s| s.bg(p.surface2))
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.sheet = Some(Sheet::Voice);
-                                cx.notify()
-                            }))
-                            .child(icon("speech", 16., p.accent))
-                            .child(
-                                div()
-                                    .flex()
-                                    .flex_col()
-                                    .child(div().text_size(px(13.)).child(voice))
-                                    .child(muted(model, p)),
-                            ),
-                    )
-                    .child(div().flex_1())
-                    .child(
-                        icon_button("prev-ch", "skip-back", p, 16.)
-                            .on_click(cx.listener(|this, _, _, cx| this.next_chapter(-1, cx))),
-                    )
-                    .child(
-                        icon_button("back15", "rotate-ccw", p, 18.)
-                            .on_click(cx.listener(|this, _, _, _| this.reader.skip_seconds(-15.0))),
-                    )
-                    .child(
-                        div()
-                            .id("play")
-                            .size(px(44.))
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .rounded_full()
-                            .bg(p.accent)
-                            .cursor_pointer()
-                            .hover(|s| s.opacity(0.9))
-                            .on_click(cx.listener(|this, _, _, cx| this.play_pause(cx)))
-                            .child(icon(if playing { "pause" } else { "play" }, 20., p.accent_text)),
-                    )
-                    .child(
-                        icon_button("fwd15", "rotate-cw", p, 18.)
-                            .on_click(cx.listener(|this, _, _, _| this.reader.skip_seconds(15.0))),
-                    )
-                    .child(
-                        icon_button("next-ch", "skip-forward", p, 16.)
-                            .on_click(cx.listener(|this, _, _, cx| this.next_chapter(1, cx))),
-                    )
-                    .child(div().flex_1())
-                    .child(
-                        button("speed-down", "−", p, false)
-                            .on_click(cx.listener(move |this, _, _, cx| this.set_speed(rate - 0.05, cx))),
-                    )
-                    .child(
-                        div()
-                            .id("speed")
-                            .w(px(52.))
-                            .flex()
-                            .justify_center()
-                            .text_size(px(13.))
-                            .cursor_pointer()
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                let steps = [0.75, 1.0, 1.25, 1.5, 2.0];
-                                let next = steps.iter().copied().find(|s| *s > rate + 1e-3).unwrap_or(steps[0]);
-                                this.set_speed(next, cx)
-                            }))
-                            .child(format!("{rate:.2}×")),
-                    )
-                    .child(
-                        button("speed-up", "+", p, false)
-                            .on_click(cx.listener(move |this, _, _, cx| this.set_speed(rate + 0.05, cx))),
-                    )
-                    .child(
-                        icon_button("sleep", "moon", p, 16.)
-                            .when(!sleep.is_empty(), |d| d.child(div().text_size(px(11.)).child(sleep)))
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                // off → 15 → 30 → 60 → end of chapter → off
-                                let next = match (this.sleep_deadline.is_some(), this.sleep_end_of_chapter) {
-                                    (_, true) => 0,
-                                    (false, false) => 15,
-                                    (true, _) => {
-                                        let left = this
-                                            .sleep_deadline
-                                            .map(|d| d.saturating_duration_since(std::time::Instant::now()).as_secs())
-                                            .unwrap_or(0);
-                                        if left > 30 * 60 {
-                                            -1
-                                        } else if left > 15 * 60 {
-                                            60
-                                        } else {
-                                            30
-                                        }
-                                    }
-                                };
-                                this.set_sleep(next);
-                                this.show_toast(match next {
-                                    0 => t("Sleep timer off."),
-                                    -1 => t("Sleep at the end of this chapter."),
-                                    m => tf("Sleep in %1 minutes.", &[&m.to_string()]),
-                                });
-                                cx.notify()
-                            })),
-                    )
-                    .child(icon_button("follow", if follow { "pin" } else { "pin-off" }, p, 16.).on_click(
-                        cx.listener(|this, _, _, cx| {
-                            this.follow = !this.follow;
-                            this.settings.follow_along = this.follow;
-                            this.save_settings();
-                            if this.follow {
-                                let c = this.current;
-                                this.set_current(c);
-                            }
-                            cx.notify()
-                        }),
-                    )),
-            )
+            .child(left)
+            .child(center)
+            .child(right)
             .on_mouse_down(MouseButton::Left, |_, _, _| {})
     }
+
+    /// The open drop-down menu (speed, sleep timer, export, book).
+    pub fn render_menu(&mut self, m: Menu, p: &Palette, cx: &mut Context<Self>) -> AnyElement {
+        let entity = cx.entity();
+        let close = move |_: &mut Window, cx: &mut gpui::App| {
+            entity.update(cx, |this, cx| {
+                this.menu = None;
+                cx.notify()
+            })
+        };
+        let bar =
+            if self.player.is_active() || self.reader.is_generating() || self.page == Page::Reader { 100. } else { 8. };
+        let mut items = div().flex().flex_col();
+        let (anchor, width) = match &m {
+            Menu::Speed => {
+                let rate = self.player.rate();
+                let slider =
+                    self.slider("speed-menu", rate, 0.5, 3.0, 0.05, p, cx, |this, v, cx| this.set_speed(v, cx));
+                items = items.child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(px(10.))
+                        .px(px(10.))
+                        .py(px(8.))
+                        .child(slider)
+                        .child(muted(format!("{rate:.2}×"), p).w(px(40.)).flex().justify_end()),
+                );
+                items = items.child(menu_separator(p));
+                for v in [0.75, 1.0, 1.25, 1.5, 1.75, 2.0] {
+                    items = items.child(
+                        menu_item(
+                            eid("speed", (v * 100.) as i32),
+                            format!("{v:.2}×"),
+                            (rate - v).abs() < 0.01,
+                            false,
+                            p,
+                        )
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.menu = None;
+                            this.set_speed(v, cx)
+                        })),
+                    );
+                }
+                (Anchor::BottomRight(bar, 16.), 240.)
+            }
+            Menu::Sleep => {
+                let cur_end = self.sleep_end_of_chapter;
+                let off = self.sleep_deadline.is_none() && !cur_end;
+                for (mins, label) in [
+                    (0i64, t("Off")),
+                    (15, t("15 minutes")),
+                    (30, t("30 minutes")),
+                    (45, t("45 minutes")),
+                    (60, t("60 minutes")),
+                    (-1, t("End of chapter")),
+                ] {
+                    let on = match mins {
+                        0 => off,
+                        -1 => cur_end,
+                        _ => false,
+                    };
+                    items = items.child(menu_item(eid("sleep", mins), label, on, false, p).on_click(cx.listener(
+                        move |this, _, _, cx| {
+                            this.menu = None;
+                            this.set_sleep(mins);
+                            cx.notify()
+                        },
+                    )));
+                }
+                (Anchor::BottomRight(bar, 60.), 200.)
+            }
+            Menu::Export => {
+                let paused = self.exporter.is_paused();
+                items = items
+                    .child(
+                        menu_item("ex-pause", if paused { t("Resume") } else { t("Pause") }, false, false, p).on_click(
+                            cx.listener(|this, _, _, cx| {
+                                this.menu = None;
+                                if this.exporter.is_paused() {
+                                    this.exporter.resume()
+                                } else {
+                                    this.exporter.pause()
+                                }
+                                cx.notify()
+                            }),
+                        ),
+                    )
+                    .child(menu_item("ex-cancel", t("Cancel"), false, true, p).on_click(cx.listener(
+                        |this, _, _, cx| {
+                            this.menu = None;
+                            this.exporter.cancel(None);
+                            cx.notify()
+                        },
+                    )))
+                    .child(menu_separator(p))
+                    .child(menu_item("ex-show", t("Show folder"), false, false, p).on_click(cx.listener(
+                        |this, _, _, cx| {
+                            this.menu = None;
+                            let f = this.export_form.folder.clone();
+                            this.reveal(&f, cx)
+                        },
+                    )));
+                (Anchor::TopRight(60., 16.), 200.)
+            }
+            Menu::Book(id, pos) => {
+                let finished = self.library.lock().ok().and_then(|l| l.record(id).map(|r| r.finished)).unwrap_or(false);
+                let (a, b, c, d) = (id.clone(), id.clone(), id.clone(), id.clone());
+                items = items
+                    .child(menu_item("bm-open", t("Open"), false, false, p).on_click(cx.listener(
+                        move |this, _, _, cx| {
+                            this.menu = None;
+                            this.open_book(&a, false, cx)
+                        },
+                    )))
+                    .child(menu_item("bm-export", t("Export…"), false, false, p).on_click(cx.listener(
+                        move |this, _, _, cx| {
+                            this.menu = None;
+                            this.open_book(&b, false, cx);
+                            this.open_export();
+                            cx.notify()
+                        },
+                    )))
+                    .child(menu_item("bm-folder", t("Show MP3 folder"), false, false, p).on_click(cx.listener(
+                        |this, _, _, cx| {
+                            this.menu = None;
+                            let f = this.export_form.folder.clone();
+                            this.reveal(&f, cx)
+                        },
+                    )))
+                    .child(
+                        menu_item(
+                            "bm-finish",
+                            if finished { t("Mark as unread") } else { t("Mark as finished") },
+                            false,
+                            false,
+                            p,
+                        )
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.menu = None;
+                            this.set_finished(&c, !finished, cx)
+                        })),
+                    )
+                    .child(menu_separator(p))
+                    .child(menu_item("bm-remove", t("Remove from library"), false, true, p).on_click(cx.listener(
+                        move |this, _, _, cx| {
+                            this.menu = None;
+                            this.confirm_remove = Some(d.clone());
+                            cx.notify()
+                        },
+                    )));
+                (Anchor::At(*pos), 220.)
+            }
+        };
+        menu_popover(anchor, width, p, items.into_any_element(), close).into_any_element()
+    }
+
+    pub fn render_confirm_remove(&mut self, id: String, p: &Palette, cx: &mut Context<Self>) -> AnyElement {
+        let entity = cx.entity();
+        let body = div()
+            .flex()
+            .flex_col()
+            .gap(px(12.))
+            .p(px(24.))
+            .child(h_title(t("Remove this book?"), 17.))
+            .child(
+                div()
+                    .text_size(px(13.))
+                    .line_height(px(19.))
+                    .text_color(p.muted)
+                    .child(t("The book's copy in your library is deleted. Exported MP3 files are kept.")),
+            )
+            .child(
+                div()
+                    .flex()
+                    .justify_end()
+                    .gap(px(8.))
+                    .pt(px(8.))
+                    .child(pill("rm-cancel", t("Cancel"), None, Btn::Flat, false, p).on_click(cx.listener(
+                        |this, _, _, cx| {
+                            this.confirm_remove = None;
+                            cx.notify()
+                        },
+                    )))
+                    .child(
+                        pill("rm-ok", t("Remove"), Some("trash-2"), Btn::Primary, false, p)
+                            .bg(p.danger)
+                            .hover(|s| s.opacity(0.9))
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.confirm_remove = None;
+                                this.remove_book(&id, cx)
+                            })),
+                    ),
+            );
+        modal(380., None, p, body.into_any_element(), move |_, cx| {
+            entity.update(cx, |this, cx| {
+                this.confirm_remove = None;
+                cx.notify()
+            })
+        })
+        .into_any_element()
+    }
+}
+
+fn h_title(s: impl Into<SharedString>, size: f32) -> gpui::Div {
+    div().text_size(px(size)).font_weight(FontWeight::SEMIBOLD).child(s.into())
+}
+
+/// Seconds since the epoch → local short date.
+fn fmt_date(ts: f64) -> String {
+    let days = (ts / 86400.0).floor() as i64;
+    // Civil-from-days (Howard Hinnant), UTC.
+    let z = days + 719468;
+    let era = z.div_euclid(146097);
+    let doe = z - era * 146097;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + if m <= 2 { 1 } else { 0 };
+    format!("{y}-{m:02}-{d:02}")
 }
 
 /// UI text: the platform UI font, with the bundled Myanmar fonts as

@@ -73,6 +73,16 @@ pub enum Sheet {
     RecordVoice,
 }
 
+/// Small menus that drop down from a button or open at the pointer.
+#[derive(Clone, PartialEq, Debug)]
+pub enum Menu {
+    Sleep,
+    Speed,
+    Export,
+    /// Right-click on a book: id and window position.
+    Book(String, gpui::Point<Pixels>),
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum RecState {
     Idle,
@@ -210,6 +220,15 @@ pub struct SarphatApp {
 
     // UI state
     pub settings_tab: usize,
+    pub menu: Option<Menu>,
+    /// Library: "all" | "reading" | "finished" | "exported".
+    pub lib_filter: &'static str,
+    /// Library: "recent" | "title" | "author" | "added".
+    pub lib_sort: &'static str,
+    pub lib_grid: bool,
+    pub confirm_remove: Option<String>,
+    /// The voice popover opens under the top bar (true) or above the player.
+    pub voice_from_top: bool,
     pub open_select: Option<&'static str>,
     pub dragging: Option<&'static str>,
     pub while_playing: Arc<Mutex<String>>,
@@ -291,7 +310,7 @@ impl SarphatApp {
         let b = bus.clone();
         exporter.on_change(move |_| b.push(UiEvent::Export));
 
-        let search = cx.new(|cx| TextInput::new(t("Search your library"), cx));
+        let search = cx.new(|cx| TextInput::new(t("Search title or author"), cx));
         let voice_name = cx.new(|cx| TextInput::new(t("Voice name"), cx));
         let mut subs = vec![cx.subscribe(&search, |this: &mut Self, _, ev: &InputEvent, cx| {
             if let InputEvent::Changed(q) = ev {
@@ -360,6 +379,12 @@ impl SarphatApp {
             chosen: HashMap::new(),
             confirm_delete: None,
             settings_tab: 0,
+            menu: None,
+            lib_filter: "all",
+            lib_sort: "recent",
+            lib_grid: true,
+            confirm_remove: None,
+            voice_from_top: false,
             open_select: None,
             dragging: None,
             while_playing: while_playing.clone(),
@@ -664,10 +689,37 @@ impl SarphatApp {
             .books
             .iter()
             .filter(|b| q.is_empty() || b.title.to_lowercase().contains(&q) || b.author.to_lowercase().contains(&q))
+            .filter(|b| match self.lib_filter {
+                "reading" => !b.finished && (b.last_opened > 0.0 || b.progress() > 0.0),
+                "finished" => b.finished,
+                "exported" => !b.exported.is_empty(),
+                _ => true,
+            })
             .cloned()
             .collect();
-        books.sort_by(|a, b| b.last_opened.max(b.added).total_cmp(&a.last_opened.max(a.added)));
+        match self.lib_sort {
+            "title" => books.sort_by_key(|b| b.title.to_lowercase()),
+            "author" => books.sort_by_key(|b| b.author.to_lowercase()),
+            "added" => books.sort_by(|a, b| b.added.total_cmp(&a.added)),
+            _ => books.sort_by(|a, b| b.last_opened.max(b.added).total_cmp(&a.last_opened.max(a.added))),
+        }
         books
+    }
+
+    /// Up to three recently opened, unfinished books (the Continue row).
+    pub fn continue_books(&self) -> Vec<BookRecord> {
+        lock(&self.library).recent(3).into_iter().filter(|b| !b.finished).cloned().collect()
+    }
+
+    pub fn set_finished(&mut self, id: &str, finished: bool, cx: &mut Context<Self>) {
+        let _ = lock(&self.library).update(id, |r| r.finished = finished);
+        cx.notify();
+    }
+
+    /// Text of the sentence being read, if any.
+    pub fn current_sentence(&self) -> Option<String> {
+        let i = self.current?;
+        self.reader.segments().get(i).map(|s| s.text().to_string())
     }
 
     fn load_covers(&self) {

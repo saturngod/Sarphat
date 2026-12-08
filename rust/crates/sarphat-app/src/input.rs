@@ -102,6 +102,14 @@ impl TextInput {
         self.content.to_string()
     }
 
+    pub fn set_text(&mut self, text: &str, cx: &mut Context<Self>) {
+        self.content = text.to_string().into();
+        self.selected_range = self.content.len()..self.content.len();
+        self.marked_range = None;
+        cx.emit(InputEvent::Changed(self.content.to_string()));
+        cx.notify();
+    }
+
     pub fn set_placeholder(&mut self, p: impl Into<SharedString>) {
         self.placeholder = p.into();
     }

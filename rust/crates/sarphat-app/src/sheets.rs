@@ -17,9 +17,9 @@ const NARA: &str = "nara-mini-v1";
 const HOWARD: &str = "howard-0.6b";
 
 /// Height of the player bar, so the voice popover sits just above it.
-const PLAYER_BAR: f32 = 104.;
+const PLAYER_BAR: f32 = 100.;
 /// Height of the reader's top bar, so the appearance popover sits below it.
-const TOP_BAR: f32 = 56.;
+const TOP_BAR: f32 = 64.;
 
 fn h(s: impl Into<SharedString>, size: f32) -> gpui::Div {
     div().text_size(px(size)).font_weight(FontWeight::SEMIBOLD).child(s.into())
@@ -197,7 +197,7 @@ impl SarphatApp {
             cx,
             |this, i, cx| {
                 this.set_setting(cx, |s| s.ui_language = LANGS[i].into());
-                let ph = t("Search your library");
+                let ph = t("Search title or author");
                 this.search.update(cx, |input, _| input.set_placeholder(ph));
             },
         );
@@ -1461,9 +1461,6 @@ impl SarphatApp {
                     p,
                 ),
             ));
-        }
-        if let Some(s) = self.export_summary() {
-            col = col.child(self.render_export_pill(s, p, cx));
         }
         col.child(
             div()
