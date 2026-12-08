@@ -4,6 +4,7 @@
 
 mod app;
 mod assets;
+mod controls;
 mod i18n;
 mod input;
 mod media;

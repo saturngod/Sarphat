@@ -66,10 +66,30 @@ pub enum Sheet {
     Voice,
     Appearance,
     Export,
-    Models,
     Settings,
     Shortcuts,
     Onboarding,
+    AddVoice,
+    RecordVoice,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum RecState {
+    Idle,
+    Recording,
+    Stopped,
+}
+
+/// The record-your-voice dialog.
+pub struct RecordUi {
+    pub state: RecState,
+    /// The prepared take (24 kHz mono), after Stop.
+    pub take: Vec<f32>,
+    pub seconds: f64,
+    pub passage: usize,
+    /// Microphone names; index 0 is the system default.
+    pub mics: Vec<String>,
+    pub error: String,
 }
 
 pub enum DlEvent {
@@ -133,6 +153,8 @@ pub struct Download {
 
 /// The export form (Export sheet).
 pub struct ExportForm {
+    /// "chapter", "book" or "range".
+    pub scope: &'static str,
     pub from: usize,
     pub to: usize,
     pub folder: PathBuf,
@@ -181,6 +203,16 @@ pub struct SarphatApp {
     pub preview_cache: HashMap<(String, String), Vec<f32>>,
     pub voice_name: Entity<TextInput>,
     pub recorder: Option<voice_clip::Recorder>,
+    pub rec: RecordUi,
+    /// Voice / quality chips chosen on each model card, not yet downloaded.
+    pub chosen: HashMap<&'static str, Vec<&'static str>>,
+    pub confirm_delete: Option<&'static str>,
+
+    // UI state
+    pub settings_tab: usize,
+    pub open_select: Option<&'static str>,
+    pub dragging: Option<&'static str>,
+    pub while_playing: Arc<Mutex<String>>,
 
     // Timers
     pub sleep_deadline: Option<Instant>,
@@ -317,18 +349,57 @@ impl SarphatApp {
             preview_cache: HashMap::new(),
             voice_name,
             recorder: None,
+            rec: RecordUi {
+                state: RecState::Idle,
+                take: Vec::new(),
+                seconds: 0.0,
+                passage: 0,
+                mics: Vec::new(),
+                error: String::new(),
+            },
+            chosen: HashMap::new(),
+            confirm_delete: None,
+            settings_tab: 0,
+            open_select: None,
+            dragging: None,
+            while_playing: while_playing.clone(),
             sleep_deadline: None,
             sleep_end_of_chapter: false,
-            export_form: ExportForm { from: 0, to: 0, folder: export_folder },
+            export_form: ExportForm { scope: "chapter", from: 0, to: 0, folder: export_folder },
             media: crate::media::Media::new(bus_for_media),
             _subs: subs,
         };
-        let _ = while_playing; // kept in sync through settings on change
         app.apply_input_colors(cx);
+        app.keep_playing_on_close(window, cx);
         let model = app.settings.model_id.clone();
         app.select_model(&model, true);
         app.load_covers();
         app.start_pump(cx);
+        // Dev aid: open a dialog at launch (settings:N, record, addvoice, shortcuts).
+        if let Ok(v) = std::env::var("SARPHAT_SHEET") {
+            app.sheet = None;
+            match v.split_once(':').unwrap_or((v.as_str(), "0")) {
+                ("settings", n) => app.open_settings(n.parse().unwrap_or(0)),
+                ("record", _) => app.open_record(),
+                ("addvoice", _) => app.sheet = Some(Sheet::AddVoice),
+                ("shortcuts", _) => app.sheet = Some(Sheet::Shortcuts),
+                ("reader", what) => {
+                    if let Some(id) = app.books().first().map(|b| b.id.clone()) {
+                        app.open_book(&id, false, cx);
+                        app.sheet = match what {
+                            "voice" => Some(Sheet::Voice),
+                            "appearance" => Some(Sheet::Appearance),
+                            "export" => {
+                                app.open_export();
+                                Some(Sheet::Export)
+                            }
+                            _ => None,
+                        };
+                    }
+                }
+                _ => {}
+            }
+        }
         if std::env::var_os("SARPHAT_SMOKE").is_some() {
             app.smoke(cx);
         }
@@ -489,6 +560,9 @@ impl SarphatApp {
             }
             UiEvent::VoiceSaved(r) => match r {
                 Ok(name) => {
+                    if matches!(self.sheet, Some(Sheet::AddVoice | Sheet::RecordVoice)) {
+                        self.sheet = None;
+                    }
                     self.show_toast(tf("Added voice %1.", &[&name]));
                     let id = self.settings.model_id.clone();
                     self.select_model(&id, true);
@@ -529,6 +603,9 @@ impl SarphatApp {
                 self.show_toast(t("Sleep timer: paused."));
             }
         }
+        if self.recorder.as_ref().is_some_and(|r| r.seconds() >= voice_clip::MAX_SECONDS) {
+            self.stop_recording(cx);
+        }
         if self.toast.as_ref().is_some_and(|(_, at)| at.elapsed() > Duration::from_secs(4)) {
             self.toast = None;
             cx.notify();
@@ -560,6 +637,7 @@ impl SarphatApp {
 
     pub fn set_setting(&mut self, cx: &mut Context<Self>, f: impl FnOnce(&mut Settings)) {
         f(&mut self.settings);
+        *lock(&self.while_playing) = self.settings.export_while_playing.clone();
         crate::i18n::set_language(&self.settings.ui_language);
         self.save_settings();
         self.apply_input_colors(cx);
@@ -803,7 +881,7 @@ impl SarphatApp {
         let Some(spec) = models::get(&self.settings.model_id) else { return false };
         if download::installed_backends(spec).is_empty() {
             self.set_error(tf("%1 isn't downloaded yet — open Voices & Models.", &[spec.display_name]));
-            self.sheet = Some(Sheet::Models);
+            self.open_settings(1);
             return false;
         }
         true
@@ -1124,12 +1202,12 @@ impl SarphatApp {
         }
     }
 
-    pub fn download_model(&mut self, model_id: &str, group: Option<&'static str>, cx: &mut Context<Self>) {
+    pub fn download_model(&mut self, model_id: &str, group: Option<Vec<&'static str>>, cx: &mut Context<Self>) {
         let Some(spec) = models::get(model_id) else { return };
         let backend = self.backend_for(spec);
         let Some(bf) = spec.backend(backend) else { return };
-        let groups: Option<Vec<&'static str>> = match (group, bf.group_mode) {
-            (Some(g), _) => Some(vec![g]),
+        let groups: Option<Vec<&'static str>> = match (group.filter(|g| !g.is_empty()), bf.group_mode) {
+            (Some(g), _) => Some(g),
             (None, models::GroupMode::One) => bf
                 .group_names()
                 .find(|g| *g == self.settings.howard_quant)
@@ -1244,22 +1322,113 @@ impl SarphatApp {
         cx.notify();
     }
 
-    pub fn toggle_recording(&mut self, cx: &mut Context<Self>) {
+    pub fn open_settings(&mut self, tab: usize) {
+        self.settings_tab = tab;
+        self.open_select = None;
+        self.sheet = Some(Sheet::Settings);
+    }
+
+    /// With "Keep playing in the background" on, closing the window while a
+    /// book plays hides it instead (the Dock icon brings it back on macOS).
+    fn keep_playing_on_close(&self, window: &mut Window, cx: &mut Context<Self>) {
+        let this = cx.entity().downgrade();
+        window.on_window_should_close(cx, move |window, cx| {
+            let keep = this
+                .upgrade()
+                .map(|e| {
+                    let app = e.read(cx);
+                    app.settings.background_listening && (app.reader.is_playing() || app.reader.is_generating())
+                })
+                .unwrap_or(false);
+            if keep {
+                if cfg!(target_os = "macos") {
+                    cx.hide();
+                } else {
+                    window.minimize_window();
+                }
+                return false;
+            }
+            true
+        });
+    }
+
+    // ---- recording ------------------------------------------------------
+
+    pub fn open_record(&mut self) {
+        let (names, default) = voice_clip::input_devices();
+        let mut mics =
+            vec![if default.is_empty() { t("System default") } else { format!("{} ({default})", t("System default")) }];
+        mics.extend(names);
+        self.rec = RecordUi {
+            state: RecState::Idle,
+            take: Vec::new(),
+            seconds: 0.0,
+            passage: self.rec.passage,
+            mics,
+            error: String::new(),
+        };
+        self.sheet = Some(Sheet::RecordVoice);
+    }
+
+    pub fn start_recording(&mut self, cx: &mut Context<Self>) {
+        if self.reader.is_playing() {
+            self.reader.toggle_pause();
+        }
+        self.preview_player.stop();
+        self.rec.error.clear();
+        self.rec.take.clear();
+        self.rec.seconds = 0.0;
+        let mut rec = voice_clip::Recorder::new(&self.settings.microphone);
+        match rec.start() {
+            Ok(()) => {
+                self.recorder = Some(rec);
+                self.rec.state = RecState::Recording;
+            }
+            Err(e) => {
+                self.rec.error = tf("Couldn't start recording: %1", &[&e]);
+                self.rec.state = RecState::Idle;
+            }
+        }
+        cx.notify();
+    }
+
+    pub fn stop_recording(&mut self, cx: &mut Context<Self>) {
         if let Some(mut rec) = self.recorder.take() {
-            let clip = rec.finish();
-            let name = self.voice_clip_name(cx);
-            let r =
-                voice_clip::save_user_voice("howard-0.6b", &name, &clip, voice_clip::READING_PASSAGES[0]).map(|_| name);
-            self.bus.push(UiEvent::VoiceSaved(r));
-        } else {
-            if self.reader.is_playing() {
-                self.reader.toggle_pause();
+            self.rec.seconds = rec.seconds().min(voice_clip::MAX_SECONDS);
+            self.rec.take = rec.finish();
+            if self.rec.take.is_empty() {
+                self.rec.error = t("Nothing was recorded. Check the microphone and try again.");
             }
-            let mut rec = voice_clip::Recorder::new(&self.settings.microphone);
-            match rec.start() {
-                Ok(()) => self.recorder = Some(rec),
-                Err(e) => self.set_error(tf("Couldn't start recording: %1", &[&e])),
+        }
+        self.rec.state = RecState::Stopped;
+        cx.notify();
+    }
+
+    pub fn cancel_recording(&mut self) {
+        if let Some(mut rec) = self.recorder.take() {
+            rec.stop();
+        }
+        self.preview_player.stop();
+        self.rec.state = RecState::Idle;
+        self.rec.take.clear();
+    }
+
+    pub fn play_recording(&mut self) {
+        if !self.rec.take.is_empty() {
+            self.preview_player.stop();
+            self.preview_player.enqueue(self.rec.take.clone(), 0, 0.0);
+        }
+    }
+
+    pub fn save_recording(&mut self, cx: &mut Context<Self>) {
+        let name = self.voice_clip_name(cx);
+        let passage = voice_clip::READING_PASSAGES[self.rec.passage % voice_clip::READING_PASSAGES.len()];
+        match voice_clip::save_user_voice("howard-0.6b", &name, &self.rec.take, passage) {
+            Ok(_) => {
+                self.cancel_recording();
+                self.bus.push(UiEvent::VoiceSaved(Ok(name)));
             }
+            Err(e) => self.rec.error = e,
         }
         cx.notify();
     }

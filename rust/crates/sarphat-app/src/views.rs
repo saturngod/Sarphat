@@ -30,7 +30,7 @@ impl Render for SarphatApp {
             .flex_col()
             .bg(p.bg)
             .text_color(p.text)
-            .font_family("Noto Sans Myanmar")
+            .font(ui_font())
             .on_action(cx.listener(|this, _: &PlayPause, _, cx| this.play_pause(cx)))
             .on_action(cx.listener(|this, _: &NextSentence, _, _| this.reader.next()))
             .on_action(cx.listener(|this, _: &PrevSentence, _, _| this.reader.previous()))
@@ -50,7 +50,7 @@ impl Render for SarphatApp {
             .on_action(cx.listener(|this, _: &SkipForward, _, _| this.reader.skip_seconds(15.0)))
             .on_action(cx.listener(|this, _: &ImportBooks, _, cx| this.import_dialog(cx)))
             .on_action(cx.listener(|this, _: &OpenSettings, _, cx| {
-                this.sheet = Some(Sheet::Settings);
+                this.open_settings(0);
                 cx.notify()
             }))
             .on_action(cx.listener(|this, _: &ShowShortcuts, _, cx| {
@@ -65,6 +65,17 @@ impl Render for SarphatApp {
             }))
             .on_action(cx.listener(|this, _: &AddBookmark, _, cx| this.add_bookmark("", cx)))
             .on_action(cx.listener(|this, _: &CloseSheet, window, cx| {
+                if this.open_select.take().is_some() {
+                    cx.notify();
+                    return;
+                }
+                if this.confirm_delete.take().is_some() {
+                    cx.notify();
+                    return;
+                }
+                if this.sheet == Some(Sheet::RecordVoice) {
+                    this.cancel_recording();
+                }
                 if this.sheet.take().is_none() && this.page == Page::Reader {
                     this.close_book(cx);
                 }
@@ -74,6 +85,18 @@ impl Render for SarphatApp {
             .on_drop(cx.listener(|this, paths: &ExternalPaths, _, cx| this.import(paths.paths().to_vec(), cx)))
             .child(page)
             .when_some(self.sheet, |d, s| d.child(self.render_sheet(s, &p, window, cx)))
+            .when(self.open_select.is_some(), |d| {
+                d.child(
+                    gpui::deferred(div().absolute().inset_0().occlude().on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(|this, _, _, cx| {
+                            this.open_select = None;
+                            cx.notify()
+                        }),
+                    ))
+                    .with_priority(2),
+                )
+            })
             .when_some(self.toast.clone(), |d, (msg, _)| {
                 d.child(
                     div().absolute().bottom(px(96.)).left_0().right_0().flex().justify_center().child(
@@ -211,11 +234,11 @@ impl SarphatApp {
                             .on_click(cx.listener(|this, _, _, cx| this.import_dialog(cx))),
                     )
                     .child(icon_button("models", "audio-lines", p, 18.).on_click(cx.listener(|this, _, _, cx| {
-                        this.sheet = Some(Sheet::Models);
+                        this.open_settings(1);
                         cx.notify()
                     })))
                     .child(icon_button("settings", "settings", p, 18.).on_click(cx.listener(|this, _, _, cx| {
-                        this.sheet = Some(Sheet::Settings);
+                        this.open_settings(0);
                         cx.notify()
                     }))),
             )
@@ -373,7 +396,7 @@ impl SarphatApp {
                         cx.notify()
                     })))
                     .child(icon_button("settings2", "settings", p, 18.).on_click(cx.listener(|this, _, _, cx| {
-                        this.sheet = Some(Sheet::Settings);
+                        this.open_settings(0);
                         cx.notify()
                     }))),
             )
@@ -695,5 +718,15 @@ impl SarphatApp {
                     )),
             )
             .on_mouse_down(MouseButton::Left, |_, _, _| {})
+    }
+}
+
+/// UI text: the platform UI font, with the bundled Myanmar fonts as
+/// fallbacks for Burmese (like the Python app's font list).
+fn ui_font() -> gpui::Font {
+    let family = if cfg!(target_os = "macos") { ".SystemUIFont" } else { "Noto Sans Myanmar" };
+    gpui::Font {
+        fallbacks: Some(gpui::FontFallbacks::from_fonts(vec!["Noto Sans Myanmar".into(), "Padauk".into()])),
+        ..font(family)
     }
 }
