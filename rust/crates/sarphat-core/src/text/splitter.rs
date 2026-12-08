@@ -442,12 +442,7 @@ pub struct SegmentParams {
     pub merge_below: usize,
 }
 
-/// Segment parameters per model id, as in `sarphat/tts/catalog.py`.
-/// Moves into the model catalog in Phase 2.
+/// Segment parameters for a model id, from the model catalog.
 pub fn segment_params(model_id: &str) -> Option<SegmentParams> {
-    match model_id {
-        "howard-0.6b" => Some(SegmentParams { max_characters: 140, target_characters: 50, merge_below: 0 }),
-        "nara-mini-v1" => Some(SegmentParams { max_characters: 140, target_characters: 50, merge_below: 10 }),
-        _ => None,
-    }
+    crate::models::get(model_id).map(|m| m.segment_params())
 }

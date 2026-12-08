@@ -12,6 +12,8 @@ path = "src/main.rs"
 
 [dependencies]
 sarphat-core.workspace = true
+sarphat-tts.workspace = true
+ctrlc = "3"
 anyhow.workspace = true
 clap.workspace = true
 serde_json.workspace = true

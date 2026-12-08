@@ -1,0 +1,72 @@
+//! Joining segments with pauses and WAV I/O (`sarphat/audio/export.py`).
+
+use std::path::Path;
+
+/// Concatenate (samples, pause-after seconds) pieces; no trailing pause.
+pub fn join<'a>(pieces: impl IntoIterator<Item = (&'a [f32], f64)>, sample_rate: u32) -> Vec<f32> {
+    let mut out = Vec::new();
+    let mut pending = 0usize;
+    let mut first = true;
+    for (samples, pause) in pieces {
+        if !first && pending > 0 {
+            out.resize(out.len() + pending, 0.0);
+        }
+        first = false;
+        out.extend_from_slice(samples);
+        pending = (pause * sample_rate as f64).round_ties_even() as usize;
+    }
+    out
+}
+
+/// numpy `(clip(x, -1, 1) * 32767).astype("<i2")`.
+pub fn to_pcm16(x: f32) -> i16 {
+    (x.clamp(-1.0, 1.0) * 32767.0) as i16
+}
+
+pub fn write_wav(path: &Path, samples: &[f32], sample_rate: u32) -> std::io::Result<()> {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    let spec =
+        hound::WavSpec { channels: 1, sample_rate, bits_per_sample: 16, sample_format: hound::SampleFormat::Int };
+    let mut w = hound::WavWriter::create(path, spec).map_err(std::io::Error::other)?;
+    for &s in samples {
+        w.write_sample(to_pcm16(s)).map_err(std::io::Error::other)?;
+    }
+    w.finalize().map_err(std::io::Error::other)
+}
+
+/// Mono f32 samples and the sample rate (channels averaged).
+pub fn read_wav(path: &Path) -> std::io::Result<(Vec<f32>, u32)> {
+    let mut r = hound::WavReader::open(path).map_err(std::io::Error::other)?;
+    let spec = r.spec();
+    let data: Vec<f32> = match spec.sample_format {
+        hound::SampleFormat::Float => r.samples::<f32>().collect::<Result<_, _>>(),
+        hound::SampleFormat::Int => {
+            let max = (1i64 << (spec.bits_per_sample - 1)) as f32;
+            r.samples::<i32>().map(|s| s.map(|v| v as f32 / max)).collect::<Result<_, _>>()
+        }
+    }
+    .map_err(std::io::Error::other)?;
+    let ch = spec.channels.max(1) as usize;
+    let mono = if ch == 1 { data } else { data.chunks(ch).map(|c| c.iter().sum::<f32>() / ch as f32).collect() };
+    Ok((mono, spec.sample_rate))
+}
+
+/// Linear resampling (only for the rare runtime that does not output the model rate).
+pub fn resample_linear(x: &[f32], from: u32, to: u32) -> Vec<f32> {
+    if from == to || x.is_empty() {
+        return x.to_vec();
+    }
+    let n = (x.len() as u64 * to as u64 / from as u64) as usize;
+    (0..n)
+        .map(|i| {
+            let pos = i as f64 * from as f64 / to as f64;
+            let k = pos.floor() as usize;
+            let f = (pos - k as f64) as f32;
+            let a = x[k.min(x.len() - 1)];
+            let b = x[(k + 1).min(x.len() - 1)];
+            a + (b - a) * f
+        })
+        .collect()
+}

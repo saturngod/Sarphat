@@ -1,0 +1,1255 @@
+[
+{
+"text": "၁၂၃",
+"verbalized": "တစ်ရာ့နှစ်ဆယ့်သုံး",
+"pieces": [
+"တစ်ရာ့နှစ်ဆယ့်သုံး"
+],
+"g2p": "၁ ၂ ၃",
+"errors": [],
+"spell": "tə ja↓ ʰniʔ sʰɛ↓ θOɴ↗",
+"skip": "tə ja↓ ʰniʔ sʰɛ↓ θOɴ↗"
+},
+{
+"text": "1,234,567 ကျပ်",
+"verbalized": "ဆယ့်နှစ်သိန်းသုံးသောင်းလေးထောင့်ငါးရာ့ခြောက်ဆယ့်ခုနစ် ကျပ်",
+"pieces": [
+"ဆယ့်နှစ်သိန်းသုံးသောင်းလေးထောင့်ငါးရာ့ခြောက်ဆယ့်ခုနစ် ကျပ်"
+],
+"g2p": "1 , 2 3 4 , 5 6 7 , tɕ-aʔ",
+"errors": [],
+"spell": "sʰɛ↓ ʰniʔ θAɴ↗ θOɴ↗ θWɴ↗ le↗ tʰWɴ↓ ŋa↗ ja↓ ʧʰWʔ sʰɛ↓ kʰə niʔ , ʧaʔ",
+"skip": "sʰɛ↓ ʰniʔ θAɴ↗ θOɴ↗ θWɴ↗ le↗ tʰWɴ↓ ŋa↗ ja↓ ʧʰWʔ sʰɛ↓ kʰə niʔ , ʧaʔ"
+},
+{
+"text": "၁,၂၃၄ ကျပ်",
+"verbalized": "တစ်ထောင့်နှစ်ရာ့သုံးဆယ့်လေး ကျပ်",
+"pieces": [
+"တစ်ထောင့်နှစ်ရာ့သုံးဆယ့်လေး ကျပ်"
+],
+"g2p": "၁ , ၂ ၃ ၄ , tɕ-aʔ",
+"errors": [],
+"spell": "tə tʰWɴ↓ ʰniʔ ja↓ θOɴ↗ sʰɛ↓ le↗ , ʧaʔ",
+"skip": "tə tʰWɴ↓ ʰniʔ ja↓ θOɴ↗ sʰɛ↓ le↗ , ʧaʔ"
+},
+{
+"text": "3.14",
+"verbalized": "သုံး ဒသမ တစ် လေး",
+"pieces": [
+"သုံး ဒသမ တစ် လေး"
+],
+"g2p": "3 . 1 4",
+"errors": [],
+"spell": "θOɴ↗ , da↓ θa↓ ma↓ , tiʔ , le↗",
+"skip": "θOɴ↗ , da↓ θa↓ ma↓ , tiʔ , le↗"
+},
+{
+"text": "၃.၁၄ ဒသမ",
+"verbalized": "သုံး ဒသမ တစ် လေး ဒသမ",
+"pieces": [
+"သုံး ဒသမ တစ် လေး ဒသမ"
+],
+"g2p": "၃ . ၁ ၄ , d-a-ˀ θ-a-ˀ m-a-ˀ",
+"errors": [],
+"spell": "θOɴ↗ , da↓ θa↓ ma↓ , tiʔ , le↗ , da↓ θa↓ ma↓",
+"skip": "θOɴ↗ , da↓ θa↓ ma↓ , tiʔ , le↗ , da↓ θa↓ ma↓"
+},
+{
+"text": "50%",
+"verbalized": "ငါးဆယ် ရာခိုင်နှုန်း",
+"pieces": [
+"ငါးဆယ် ရာခိုင်နှုန်း"
+],
+"g2p": "5 0 %",
+"errors": [],
+"spell": "ŋa↗ sʰɛ→ , ja→ kʰIɴ→ ʰnOɴ↗",
+"skip": "ŋa↗ sʰɛ→ , ja→ kʰIɴ→ ʰnOɴ↗"
+},
+{
+"text": "၅၀ %",
+"verbalized": "ငါးဆယ် ရာခိုင်နှုန်း",
+"pieces": [
+"ငါးဆယ် ရာခိုင်နှုန်း"
+],
+"g2p": "၅ ၀ , %",
+"errors": [],
+"spell": "ŋa↗ sʰɛ→ , ja→ kʰIɴ→ ʰnOɴ↗",
+"skip": "ŋa↗ sʰɛ→ , ja→ kʰIɴ→ ʰnOɴ↗"
+},
+{
+"text": "100 Ks",
+"verbalized": "တစ်ရာ ကျပ်",
+"pieces": [
+"တစ်ရာ ကျပ်"
+],
+"g2p": "1 0 0 Ks",
+"errors": [],
+"spell": "tə ja→ , ʧaʔ",
+"skip": "tə ja→ , ʧaʔ"
+},
+{
+"text": "100Ks",
+"verbalized": "တစ်ရာ ကျပ်",
+"pieces": [
+"တစ်ရာ ကျပ်"
+],
+"g2p": "1 0 0 Ks",
+"errors": [],
+"spell": "tə ja→ , ʧaʔ",
+"skip": "tə ja→ , ʧaʔ"
+},
+{
+"text": "5k",
+"verbalized": "ငါးထောင်",
+"pieces": [
+"ငါးထောင်"
+],
+"g2p": "5 k",
+"errors": [],
+"spell": "ŋa↗ tʰWɴ→",
+"skip": "ŋa↗ tʰWɴ→"
+},
+{
+"text": "5kg",
+"verbalized": "ငါး kg",
+"pieces": [
+"ငါး kg"
+],
+"g2p": "5 kg",
+"errors": [],
+"spell": "ŋa↗",
+"skip": "ŋa↗"
+},
+{
+"text": "007",
+"verbalized": "သုည သုည ခုနစ်",
+"pieces": [
+"သုည သုည ခုနစ်"
+],
+"g2p": "0 0 7",
+"errors": [],
+"spell": "θu↓ ɲa↓ , θu↓ ɲa↓ , kʰə niʔ",
+"skip": "θu↓ ɲa↓ , θu↓ ɲa↓ , kʰə niʔ"
+},
+{
+"text": "12345678901",
+"verbalized": "တစ် နှစ် သုံး လေး ငါး ခြောက် ခုနစ် ရှစ် ကိုး သုည တစ်",
+"pieces": [
+"တစ် နှစ် သုံး လေး ငါး ခြောက် ခုနစ် ရှစ် ကိုး သုည တစ်"
+],
+"g2p": "1 2 3 4 5 6 7 8 9 0 1",
+"errors": [],
+"spell": "tiʔ , ʰniʔ , θOɴ↗ , le↗ , ŋa↗ , ʧʰWʔ , kʰə niʔ , ʃiʔ , ko↗ , θu↓ ɲa↓ , tiʔ",
+"skip": "tiʔ , ʰniʔ , θOɴ↗ , le↗ , ŋa↗ , ʧʰWʔ , kʰə niʔ , ʃiʔ , ko↗ , θu↓ ɲa↓ , tiʔ"
+},
+{
+"text": "ဝ၁",
+"verbalized": "သုည တစ်",
+"pieces": [
+"သုည တစ်"
+],
+"g2p": "w-a-ˀ ၁",
+"errors": [],
+"spell": "θu↓ ɲa↓ , tiʔ",
+"skip": "θu↓ ɲa↓ , tiʔ"
+},
+{
+"text": "၁၀ဝ",
+"verbalized": "တစ်ရာ",
+"pieces": [
+"တစ်ရာ"
+],
+"g2p": "၁ ၀ w-a-ˀ",
+"errors": [],
+"spell": "tə ja→",
+"skip": "tə ja→"
+},
+{
+"text": "ဝါ",
+"verbalized": "ဝါ",
+"pieces": [
+"ဝါ"
+],
+"g2p": "w-a-˧",
+"errors": [],
+"spell": "wa→",
+"skip": "wa→"
+},
+{
+"text": "2024 ခုနှစ်",
+"verbalized": "နှစ်ထောင့်နှစ်ဆယ့်လေး ခုနှစ်",
+"pieces": [
+"နှစ်ထောင့်နှစ်ဆယ့်လေး ခုနှစ်"
+],
+"g2p": "2 0 2 4 , kʰ-u-ˀ n̥-ɪʔ",
+"errors": [],
+"spell": "ʰniʔ tʰWɴ↓ ʰniʔ sʰɛ↓ le↗ , kʰu↓ ʰniʔ",
+"skip": "ʰniʔ tʰWɴ↓ ʰniʔ sʰɛ↓ le↗ , kʰu↓ ʰniʔ"
+},
+{
+"text": "1000Kyats",
+"verbalized": "တစ်ထောင် ကျပ်",
+"pieces": [
+"တစ်ထောင် ကျပ်"
+],
+"g2p": "1 0 0 0 Kyats",
+"errors": [],
+"spell": "tə tʰWɴ→ , ʧaʔ",
+"skip": "tə tʰWɴ→ , ʧaʔ"
+},
+{
+"text": "၅ kyat",
+"verbalized": "ငါး ကျပ်",
+"pieces": [
+"ငါး ကျပ်"
+],
+"g2p": "၅ kyat",
+"errors": [],
+"spell": "ŋa↗ , ʧaʔ",
+"skip": "ŋa↗ , ʧaʔ"
+},
+{
+"text": "၅ kyats.",
+"verbalized": "ငါး ကျပ်.",
+"pieces": [
+"ငါး ကျပ်."
+],
+"g2p": "၅ kyats .",
+"errors": [],
+"spell": "ŋa↗ , ʧaʔ .",
+"skip": "ŋa↗ , ʧaʔ ."
+},
+{
+"text": "10 MMK",
+"verbalized": "ဆယ် ကျပ်",
+"pieces": [
+"ဆယ် ကျပ်"
+],
+"g2p": "1 0 MMK",
+"errors": [],
+"spell": "sʰɛ→ , ʧaʔ",
+"skip": "sʰɛ→ , ʧaʔ"
+},
+{
+"text": "250000",
+"verbalized": "နှစ်သိန်းငါးသောင်း",
+"pieces": [
+"နှစ်သိန်းငါးသောင်း"
+],
+"g2p": "2 5 0 0 0 0",
+"errors": [],
+"spell": "ʰniʔ θAɴ↗ ŋa↗ θWɴ↗",
+"skip": "ʰniʔ θAɴ↗ ŋa↗ θWɴ↗"
+},
+{
+"text": "100000",
+"verbalized": "တစ်သိန်း",
+"pieces": [
+"တစ်သိန်း"
+],
+"g2p": "1 0 0 0 0 0",
+"errors": [],
+"spell": "tə θAɴ↗",
+"skip": "tə θAɴ↗"
+},
+{
+"text": "123456789",
+"verbalized": "တစ်ထောင့်နှစ်ရာ့သုံးဆယ့်လေးသိန်းငါးသောင်းခြောက်ထောင့်ခုနစ်ရာ့ရှစ်ဆယ့်ကိုး",
+"pieces": [
+"တစ်ထောင့်နှစ်ရာ့သုံးဆယ့်လေးသိန်းငါးသောင်းခြောက်ထောင့်ခုနစ်ရာ့ရှစ်ဆယ့်ကိုး"
+],
+"g2p": "1 2 3 4 5 6 7 8 9",
+"errors": [],
+"spell": "tə tʰWɴ↓ ʰniʔ ja↓ θOɴ↗ sʰɛ↓ le↗ θAɴ↗ ŋa↗ θWɴ↗ ʧʰWʔ tʰWɴ↓ kʰə niʔ ja↓ ʃiʔ sʰɛ↓ ko↗",
+"skip": "tə tʰWɴ↓ ʰniʔ ja↓ θOɴ↗ sʰɛ↓ le↗ θAɴ↗ ŋa↗ θWɴ↗ ʧʰWʔ tʰWɴ↓ kʰə niʔ ja↓ ʃiʔ sʰɛ↓ ko↗"
+},
+{
+"text": "1,23,456",
+"verbalized": "တစ်, နှစ်သောင်းသုံးထောင့်လေးရာ့ငါးဆယ့်ခြောက်",
+"pieces": [
+"တစ်, နှစ်သောင်းသုံးထောင့်လေးရာ့ငါးဆယ့်ခြောက်"
+],
+"g2p": "1 , 2 3 , 4 5 6",
+"errors": [],
+"spell": "tiʔ , ʰniʔ θWɴ↗ θOɴ↗ tʰWɴ↓ le↗ ja↓ ŋa↗ sʰɛ↓ ʧʰWʔ",
+"skip": "tiʔ , ʰniʔ θWɴ↗ θOɴ↗ tʰWɴ↓ le↗ ja↓ ŋa↗ sʰɛ↓ ʧʰWʔ"
+},
+{
+"text": "12,3456",
+"verbalized": "တစ်သောင်းနှစ်ထောင့်သုံးရာ့လေးဆယ့်ငါး ခြောက်",
+"pieces": [
+"တစ်သောင်းနှစ်ထောင့်သုံးရာ့လေးဆယ့်ငါး ခြောက်"
+],
+"g2p": "1 2 , 3 4 5 6",
+"errors": [],
+"spell": "tə θWɴ↗ ʰniʔ tʰWɴ↓ θOɴ↗ ja↓ le↗ sʰɛ↓ ŋa↗ , ʧʰWʔ",
+"skip": "tə θWɴ↗ ʰniʔ tʰWɴ↓ θOɴ↗ ja↓ le↗ sʰɛ↓ ŋa↗ , ʧʰWʔ"
+},
+{
+"text": "0",
+"verbalized": "သုည",
+"pieces": [
+"သုည"
+],
+"g2p": "0",
+"errors": [],
+"spell": "θu↓ ɲa↓",
+"skip": "θu↓ ɲa↓"
+},
+{
+"text": "၀",
+"verbalized": "သုည",
+"pieces": [
+"သုည"
+],
+"g2p": "၀",
+"errors": [],
+"spell": "θu↓ ɲa↓",
+"skip": "θu↓ ɲa↓"
+},
+{
+"text": "10.5k",
+"verbalized": "တစ်သောင်း ဒသမ ငါး",
+"pieces": [
+"တစ်သောင်း ဒသမ ငါး"
+],
+"g2p": "1 0 . 5 k",
+"errors": [],
+"spell": "tə θWɴ↗ , da↓ θa↓ ma↓ , ŋa↗",
+"skip": "tə θWɴ↗ , da↓ θa↓ ma↓ , ŋa↗"
+},
+{
+"text": "3 ,",
+"verbalized": "သုံး,",
+"pieces": [
+"သုံး,"
+],
+"g2p": "3",
+"errors": [],
+"spell": "θOɴ↗",
+"skip": "θOɴ↗"
+},
+{
+"text": "၁၀၊ ၂၀။",
+"verbalized": "ဆယ်၊ နှစ်ဆယ်။",
+"pieces": [
+"ဆယ်၊ နှစ်ဆယ်။"
+],
+"g2p": "၁ ၀ , ၂ ၀ .",
+"errors": [],
+"spell": "sʰɛ→ , ʰniʔ sʰɛ→ .",
+"skip": "sʰɛ→ , ʰniʔ sʰɛ→ ."
+},
+{
+"text": "Ko Aung Aung",
+"verbalized": "Ko Aung Aung",
+"pieces": [
+"Ko Aung Aung"
+],
+"g2p": "Ko Aung Aung",
+"errors": [],
+"spell": "ko→ ʔaʊɴ→ ʔaʊɴ→",
+"skip": "ko→ ʔaʊɴ→ ʔaʊɴ→"
+},
+{
+"text": "U Win Naing",
+"verbalized": "U Win Naing",
+"pieces": [
+"U Win Naing"
+],
+"g2p": "U Win Naing",
+"errors": [],
+"spell": "ʔu↗ wɪɴ→ naɪɴ→",
+"skip": "ʔu↗ wɪɴ→ naɪɴ→"
+},
+{
+"text": "Ma May",
+"verbalized": "Ma May",
+"pieces": [
+"Ma May"
+],
+"g2p": "Ma May",
+"errors": [],
+"spell": "ma→ me→",
+"skip": "ma→ me→"
+},
+{
+"text": "Daw Khin Mya",
+"verbalized": "Daw Khin Mya",
+"pieces": [
+"Daw Khin Mya"
+],
+"g2p": "Daw Khin Mya",
+"errors": [],
+"spell": "dɔ→ kʰiɴ→ mja↗",
+"skip": "dɔ→ kʰiɴ→ mja↗"
+},
+{
+"text": "Win",
+"verbalized": "Win",
+"pieces": [
+"Win"
+],
+"g2p": "Win",
+"errors": [],
+"spell": "",
+"skip": ""
+},
+{
+"text": "May the force",
+"verbalized": "May the force",
+"pieces": [
+"May the force"
+],
+"g2p": "May the force",
+"errors": [],
+"spell": "",
+"skip": ""
+},
+{
+"text": "ကို Aung",
+"verbalized": "ကို Aung",
+"pieces": [
+"ကို Aung"
+],
+"g2p": "k-o-˧ Aung",
+"errors": [],
+"spell": "ko→ ʔaʊɴ→",
+"skip": "ko→ ʔaʊɴ→"
+},
+{
+"text": "ကိုAung",
+"verbalized": "ကိုAung",
+"pieces": [
+"ကိုAung"
+],
+"g2p": "k-o-˧ Aung",
+"errors": [],
+"spell": "ko→ ʔaʊɴ→",
+"skip": "ko→ ʔaʊɴ→"
+},
+{
+"text": "Thida ရဲ့",
+"verbalized": "Thida ရဲ့",
+"pieces": [
+"Thida ရဲ့"
+],
+"g2p": "Thida j-ɛ-ˀ",
+"errors": [],
+"spell": "θi→ də ɡa→ jɛ↓",
+"skip": "θi→ də ɡa→ jɛ↓"
+},
+{
+"text": "U",
+"verbalized": "U",
+"pieces": [
+"U"
+],
+"g2p": "U",
+"errors": [],
+"spell": "",
+"skip": ""
+},
+{
+"text": "U.S.",
+"verbalized": "U.S.",
+"pieces": [
+"U.S."
+],
+"g2p": "U . S .",
+"errors": [],
+"spell": "",
+"skip": ""
+},
+{
+"text": "NLD",
+"verbalized": "NLD",
+"pieces": [
+"NLD"
+],
+"g2p": "NLD",
+"errors": [],
+"spell": "di→",
+"skip": ""
+},
+{
+"text": "USA နဲ့ UK",
+"verbalized": "USA နဲ့ UK",
+"pieces": [
+"USA နဲ့ UK"
+],
+"g2p": "USA n-ɛ-ˀ UK",
+"errors": [],
+"spell": "ju→ , ʔe→ , nɛ↓ , ju→ , ke→",
+"skip": "nɛ↓"
+},
+{
+"text": "ABCDEF",
+"verbalized": "ABCDEF",
+"pieces": [
+"ABCDEF"
+],
+"g2p": "ABCDEF",
+"errors": [],
+"spell": "",
+"skip": ""
+},
+{
+"text": "BBC's",
+"verbalized": "BBC's",
+"pieces": [
+"BBC's"
+],
+"g2p": "BBC's",
+"errors": [],
+"spell": "bi→ , bi→ , si→ ,",
+"skip": ""
+},
+{
+"text": "hello world",
+"verbalized": "hello world",
+"pieces": [
+"hello world"
+],
+"g2p": "hello world",
+"errors": [],
+"spell": "",
+"skip": ""
+},
+{
+"text": "iPhone 15 Pro",
+"verbalized": "iPhone ဆယ့်ငါး Pro",
+"pieces": [
+"iPhone ဆယ့်ငါး Pro"
+],
+"g2p": "iPhone 1 5 Pro",
+"errors": [],
+"spell": "sʰɛ↓ ŋa↗",
+"skip": "sʰɛ↓ ŋa↗"
+},
+{
+"text": "ကျွန်တော် Apple ကြိုက်တယ်။",
+"verbalized": "ကျွန်တော် Apple ကြိုက်တယ်။",
+"pieces": [
+"ကျွန်တော် Apple ကြိုက်တယ်။"
+],
+"g2p": "tɕ-ə n-ɔ-˧ Apple tɕ-aɪʔ d-ɛ-˧ .",
+"errors": [],
+"spell": "ʧə nɔ→ , ʧIʔ dɛ→ .",
+"skip": "ʧə nɔ→ , ʧIʔ dɛ→ ."
+},
+{
+"text": "Mr. Smith-Jones's car.",
+"verbalized": "Mr. Smith-Jones's car.",
+"pieces": [
+"Mr. Smith-Jones's car."
+],
+"g2p": "Mr . Smith - Jones's car .",
+"errors": [],
+"spell": "",
+"skip": ""
+},
+{
+"text": "e.g. this",
+"verbalized": "e.g. this",
+"pieces": [
+"e.g. this"
+],
+"g2p": "e . g . this",
+"errors": [],
+"spell": "",
+"skip": ""
+},
+{
+"text": "rock’n’roll",
+"verbalized": "rock’n’roll",
+"pieces": [
+"rock’n’roll"
+],
+"g2p": "rock ’ n ’ roll",
+"errors": [],
+"spell": "",
+"skip": ""
+},
+{
+"text": "ဿ ၎င်း ၌ ၍ ၏",
+"verbalized": "ဿ ၎င်း ၌ ၍ ၏",
+"pieces": [
+"ဿ ၎င်း ၌ ၍ ၏"
+],
+"g2p": "θ-a-ˀ , l-ə g-aʊɴ-˥ , n̥-aɪʔ , j-w-e-ˀ , ʔ-i-ˀ",
+"errors": [
+"သ်"
+],
+"spell": "θa↓ , lə ɡWɴ↗ , ʰnIʔ , jwe↓ , ʔi↓",
+"skip": "θa↓ , lə ɡWɴ↗ , ʰnIʔ , jwe↓ , ʔi↓"
+},
+{
+"text": "အင်္ဂလိပ်",
+"verbalized": "အင်္ဂလိပ်",
+"pieces": [
+"အင်္ဂလိပ်"
+],
+"g2p": "ʔ-ɪɴ-˧ g-ə l-eɪʔ",
+"errors": [],
+"spell": "ʔiɴ→ ɡə lAʔ",
+"skip": "ʔiɴ→ ɡə lAʔ"
+},
+{
+"text": "ကမ္ဘာ",
+"verbalized": "ကမ္ဘာ",
+"pieces": [
+"ကမ္ဘာ"
+],
+"g2p": "k-aɴ-˧ b-a-˧",
+"errors": [],
+"spell": "kaɴ→ ba→",
+"skip": "kaɴ→ ba→"
+},
+{
+"text": "သြော်",
+"verbalized": "သြော်",
+"pieces": [
+"သြော်"
+],
+"g2p": "ʔ-ɔ-˧",
+"errors": [],
+"spell": "ʔɔ→",
+"skip": "ʔɔ→"
+},
+{
+"text": "သြ",
+"verbalized": "သြ",
+"pieces": [
+"သြ"
+],
+"g2p": "ʔ-ɔ-˥",
+"errors": [],
+"spell": "ʔɔ↗",
+"skip": "ʔɔ↗"
+},
+{
+"text": "ဣ ဤ ဥ ဦ ဧ",
+"verbalized": "ဣ ဤ ဥ ဦ ဧ",
+"pieces": [
+"ဣ ဤ ဥ ဦ ဧ"
+],
+"g2p": "ʔ-i-ˀ , ʔ-i-˧ , ʔ-u-ˀ , ʔ-u-˧ , ʔ-e-˧",
+"errors": [],
+"spell": "ʔi↓ , ʔi→ , ʔu↓ , ʔu→ , ʔe→",
+"skip": "ʔi↓ , ʔi→ , ʔu↓ , ʔu→ , ʔe→"
+},
+{
+"text": "မင်္ဂလာပါ",
+"verbalized": "မင်္ဂလာပါ",
+"pieces": [
+"မင်္ဂလာပါ"
+],
+"g2p": "m-ɪɴ-˧ g-ə l-a-˧ p-a-˧",
+"errors": [],
+"spell": "miɴ→ ɡə la→ pa→",
+"skip": "miɴ→ ɡə la→ pa→"
+},
+{
+"text": "တစ်ယောက် တစ်ခု တစ်တစ်",
+"verbalized": "တစ်ယောက် တစ်ခု တစ်တစ်",
+"pieces": [
+"တစ်ယောက် တစ်ခု တစ်တစ်"
+],
+"g2p": "t-ə j-aʊʔ , t-ə kʰ-u-ˀ , t-ə t-ɪʔ",
+"errors": [],
+"spell": "tə jWʔ , tə kʰu↓ , tə tiʔ",
+"skip": "tə jWʔ , tə kʰu↓ , tə tiʔ"
+},
+{
+"text": "နှစ်နှစ်",
+"verbalized": "နှစ်နှစ်",
+"pieces": [
+"နှစ်နှစ်"
+],
+"g2p": "n̥-ɪʔ n̥-ɪʔ",
+"errors": [],
+"spell": "ʰniʔ ʰniʔ",
+"skip": "ʰniʔ ʰniʔ"
+},
+{
+"text": "ကျွန်ုပ်",
+"verbalized": "ကျွန်ုပ်",
+"pieces": [
+"ကျွန်ုပ်"
+],
+"g2p": "tɕ-ə n-oʊʔ",
+"errors": [],
+"spell": "ʧə nOʔ",
+"skip": "ʧə nOʔ"
+},
+{
+"text": "ယောက်ျား",
+"verbalized": "ယောက်ျား",
+"pieces": [
+"ယောက်ျား"
+],
+"g2p": "j-aʊʔ tɕ-a-˥",
+"errors": [],
+"spell": "jWʔ ʧa↗",
+"skip": "jWʔ ʧa↗"
+},
+{
+"text": "ပညာ",
+"verbalized": "ပညာ",
+"pieces": [
+"ပညာ"
+],
+"g2p": "p-j-ɪɴ-˧ ɲ-a-˧",
+"errors": [],
+"spell": "pjiɴ→ ɲa→",
+"skip": "pjiɴ→ ɲa→"
+},
+{
+"text": "ပြော့်",
+"verbalized": "ပြော့်",
+"pieces": [
+"ပြော့်"
+],
+"g2p": "p-j-ɔ-ˀ",
+"errors": [],
+"spell": "pjɔ↓",
+"skip": "pjɔ↓"
+},
+{
+"text": "a​b",
+"verbalized": "a​b",
+"pieces": [
+"a​b"
+],
+"g2p": "ab",
+"errors": [],
+"spell": "",
+"skip": ""
+},
+{
+"text": "﻿စာ",
+"verbalized": "﻿စာ",
+"pieces": [
+"﻿စာ"
+],
+"g2p": "s-a-˧",
+"errors": [],
+"spell": "sa→",
+"skip": "sa→"
+},
+{
+"text": "  ",
+"verbalized": "  ",
+"pieces": [],
+"g2p": "",
+"errors": [],
+"spell": "",
+"skip": ""
+},
+{
+"text": "",
+"verbalized": "",
+"pieces": [],
+"g2p": "",
+"errors": [],
+"spell": "",
+"skip": ""
+},
+{
+"text": "။",
+"verbalized": "။",
+"pieces": [
+"။"
+],
+"g2p": "",
+"errors": [],
+"spell": "",
+"skip": ""
+},
+{
+"text": "?!",
+"verbalized": "?!",
+"pieces": [
+"? !"
+],
+"g2p": "",
+"errors": [],
+"spell": "",
+"skip": ""
+},
+{
+"text": "ကိုကို၊ မမ။ ဟုတ်လား?",
+"verbalized": "ကိုကို၊ မမ။ ဟုတ်လား?",
+"pieces": [
+"ကိုကို၊ မမ။ ဟုတ်လား?"
+],
+"g2p": "k-o-˧ k-o-˧ , m-a-ˀ m-a-ˀ . h-oʊʔ l-a-˥ ?",
+"errors": [],
+"spell": "ko→ ko→ , ma↓ ma↓ . hOʔ la↗ ?",
+"skip": "ko→ ko→ , ma↓ ma↓ . hOʔ la↗ ?"
+},
+{
+"text": "(စာ) \"ကိုး\" — ဆယ်…",
+"verbalized": "(စာ) \"ကိုး\" — ဆယ်…",
+"pieces": [
+"(စာ) \"ကိုး\" — ဆယ်…"
+],
+"g2p": "( s-a-˧ ) , \" k-o-˥ \" , — , sʰ-ɛ-˧ …",
+"errors": [],
+"spell": "sa→ , ko↗ , , sʰɛ→",
+"skip": "sa→ , ko↗ , , sʰɛ→"
+},
+{
+"text": "ဝက် ဝန် ဝတ်",
+"verbalized": "ဝက် ဝန် ဝတ်",
+"pieces": [
+"ဝက် ဝန် ဝတ်"
+],
+"g2p": "w-ɛʔ , w-ʊɴ-˧ , w-ʊʔ",
+"errors": [],
+"spell": "wɛʔ , wuɴ→ , wuʔ",
+"skip": "wɛʔ , wuɴ→ , wuʔ"
+},
+{
+"text": "ညည ညီ",
+"verbalized": "ညည ညီ",
+"pieces": [
+"ညည ညီ"
+],
+"g2p": "ɲ-a-ˀ ɲ-a-ˀ , ɲ-i-˧",
+"errors": [],
+"spell": "ɲa↓ ɲa↓ , ɲi→",
+"skip": "ɲa↓ ɲa↓ , ɲi→"
+},
+{
+"text": "ယယ ကယ် ကိုယ်",
+"verbalized": "ယယ ကယ် ကိုယ်",
+"pieces": [
+"ယယ ကယ် ကိုယ်"
+],
+"g2p": "j-a-ˀ j-a-ˀ , k-ɛ-˧ , k-o-˧",
+"errors": [],
+"spell": "ja↓ ja↓ , kɛ→ , ko→",
+"skip": "ja↓ ja↓ , kɛ→ , ko→"
+},
+{
+"text": "လဟ ကဲ့ ကား",
+"verbalized": "လဟ ကဲ့ ကား",
+"pieces": [
+"လဟ ကဲ့ ကား"
+],
+"g2p": "l-a-ˀ h-a-ˀ , k-ɛ-ˀ , k-a-˥",
+"errors": [],
+"spell": "la↓ ha↓ , kɛ↓ , ka↗",
+"skip": "la↓ ha↓ , kɛ↓ , ka↗"
+},
+{
+"text": "ချောင်း သျှူး",
+"verbalized": "ချောင်း သျှူး",
+"pieces": [
+"ချောင်း သျှူး"
+],
+"g2p": "tɕʰ-aʊɴ-˥ , θ-j-u-˥",
+"errors": [],
+"spell": "ʧʰWɴ↗ , θju↗",
+"skip": "ʧʰWɴ↗ , θju↗"
+},
+{
+"text": "ငြိမ်း မြင်း ကြွက်",
+"verbalized": "ငြိမ်း မြင်း ကြွက်",
+"pieces": [
+"ငြိမ်း မြင်း ကြွက်"
+],
+"g2p": "ɲ-eɪɴ-˥ , m-j-ɪɴ-˥ , tɕ-w-ɛʔ",
+"errors": [],
+"spell": "ɲAɴ↗ , mjiɴ↗ , ʧwɛʔ",
+"skip": "ɲAɴ↗ , mjiɴ↗ , ʧwɛʔ"
+},
+{
+"text": "ကြော် ဒေါ် ပေါ့",
+"verbalized": "ကြော် ဒေါ် ပေါ့",
+"pieces": [
+"ကြော် ဒေါ် ပေါ့"
+],
+"g2p": "tɕ-ɔ-˧ , d-ɔ-˧ , p-ɔ-ˀ",
+"errors": [],
+"spell": "ʧɔ→ , dɔ→ , pɔ↓",
+"skip": "ʧɔ→ , dɔ→ , pɔ↓"
+},
+{
+"text": "သော်လည်း",
+"verbalized": "သော်လည်း",
+"pieces": [
+"သော်လည်း"
+],
+"g2p": "θ-ɔ-˧ l-ɛ-˥",
+"errors": [],
+"spell": "θɔ→ lɛ↗",
+"skip": "θɔ→ lɛ↗"
+},
+{
+"text": "abc ကျပ် 5 Ks",
+"verbalized": "abc ကျပ် ငါး ကျပ်",
+"pieces": [
+"abc ကျပ် ငါး ကျပ်"
+],
+"g2p": "abc tɕ-aʔ , 5 Ks",
+"errors": [],
+"spell": "ʧaʔ , ŋa↗ , ʧaʔ",
+"skip": "ʧaʔ , ŋa↗ , ʧaʔ"
+},
+{
+"text": "ABCDE",
+"verbalized": "ABCDE",
+"pieces": [
+"ABCDE"
+],
+"g2p": "ABCDE",
+"errors": [],
+"spell": "ʔe→ , bi→ , si→ , di→ , ʔi↗",
+"skip": ""
+},
+{
+"text": "AB",
+"verbalized": "AB",
+"pieces": [
+"AB"
+],
+"g2p": "AB",
+"errors": [],
+"spell": "ʔe→ , bi→",
+"skip": ""
+},
+{
+"text": "A",
+"verbalized": "A",
+"pieces": [
+"A"
+],
+"g2p": "A",
+"errors": [],
+"spell": "",
+"skip": ""
+},
+{
+"text": "Ok",
+"verbalized": "Ok",
+"pieces": [
+"Ok"
+],
+"g2p": "Ok",
+"errors": [],
+"spell": "",
+"skip": ""
+},
+{
+"text": "OK",
+"verbalized": "OK",
+"pieces": [
+"OK"
+],
+"g2p": "OK",
+"errors": [],
+"spell": "ʔo→ , ke→",
+"skip": ""
+},
+{
+"text": "xxx",
+"verbalized": "xxx",
+"pieces": [
+"xxx"
+],
+"g2p": "xxx",
+"errors": [],
+"spell": "",
+"skip": ""
+},
+{
+"text": "ကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကက",
+"verbalized": "ကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကက",
+"pieces": [
+"ကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကကက"
+],
+"g2p": "k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ k-a-ˀ",
+"errors": [],
+"spell": "ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓",
+"skip": "ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓ ka↓"
+},
+{
+"text": "ဤစာအုပ်သည် အလွန်ရှည်လျားသော စာကြောင်းတစ်ကြောင်းဖြစ်ပြီး ၎င်းကို အပိုင်းပိုင်းခွဲရန် လိုအပ်ပါသည်၊ သို့သော် ဤနေရာတွင် ပုဒ်ဖြတ်ပုဒ်ရပ် မရှိသဖြင့် စာလုံးရေ နှစ်ရာကျော်သည်အထိ ဆက်လက်ရေးသားထားပါသည်၊ ထို့ကြောင့် Nara ၏ ကိုယ်ပိုင် ခွဲခြမ်းစနစ်က နေရာလွတ်တွင် ဖြတ်ရမည် ဖြစ်ပါသည်။ ပြီးပါပြီ။",
+"verbalized": "ဤစာအုပ်သည် အလွန်ရှည်လျားသော စာကြောင်းတစ်ကြောင်းဖြစ်ပြီး ၎င်းကို အပိုင်းပိုင်းခွဲရန် လိုအပ်ပါသည်၊ သို့သော် ဤနေရာတွင် ပုဒ်ဖြတ်ပုဒ်ရပ် မရှိသဖြင့် စာလုံးရေ နှစ်ရာကျော်သည်အထိ ဆက်လက်ရေးသားထားပါသည်၊ ထို့ကြောင့် Nara ၏ ကိုယ်ပိုင် ခွဲခြမ်းစနစ်က နေရာလွတ်တွင် ဖြတ်ရမည် ဖြစ်ပါသည်။ ပြီးပါပြီ။",
+"pieces": [
+"ဤစာအုပ်သည် အလွန်ရှည်လျားသော စာကြောင်းတစ်ကြောင်းဖြစ်ပြီး ၎င်းကို အပိုင်းပိုင်းခွဲရန် လိုအပ်ပါသည်၊ သို့သော် ဤနေရာတွင် ပုဒ်ဖြတ်ပုဒ်ရပ် မရှိသဖြင့် စာလုံးရေ နှစ်ရာကျော်သည်အထိ ဆက်လက်ရေးသားထားပါသည်၊",
+"ထို့ကြောင့် Nara ၏ ကိုယ်ပိုင် ခွဲခြမ်းစနစ်က နေရာလွတ်တွင် ဖြတ်ရမည် ဖြစ်ပါသည်။ ပြီးပါပြီ။"
+],
+"g2p": "ʔ-i-˧ s-a-˧ ʔ-oʊʔ θ-e-˧ , ʔ-a-ˀ l-ʊɴ-˧ ʃ-e-˧ l-j-a-˥ θ-ɔ-˥ , s-a-˧ tɕ-aʊɴ-˥ t-ɪʔ tɕ-aʊɴ-˥ pʰ-j-ɪʔ p-j-i-˥ , l-ə g-aʊɴ-˥ k-o-˧ , ʔ-a-ˀ b-aɪɴ-˥ p-aɪɴ-˥ kʰ-w-ɛ-˥ j-aɴ-˧ , l-o-˧ ʔ-aʔ b-a-˧ ð-e-˧ , θ-o-ˀ θ-ɔ-˧ , ʔ-i-˧ n-e-˧ j-a-˧ d-w-ɪɴ-˧ , p-oʊʔ pʰ-j-aʔ p-oʊʔ j-aʔ , m-ə ʃ-i-ˀ ð-ə pʰ-j-ɪɴ-ˀ , s-a-˧ l-oʊɴ-˥ j-e-˧ , n̥-ɪʔ j-a-˧ tɕ-ɔ-˧ θ-e-˧ ʔ-a-ˀ tʰ-i-ˀ , sʰ-ɛʔ l-ɛʔ j-e-˥ θ-a-˥ tʰ-a-˥ b-a-˧ ð-e-˧ , tʰ-o-ˀ dʑ-aʊɴ-ˀ Nara ʔ-i-ˀ , k-o-˧ b-aɪɴ-˧ , kʰ-w-ɛ-˥ tɕʰ-aɴ-˥ s-ə n-ɪʔ k-a-ˀ , n-e-˧ j-a-˧ l-ʊʔ t-w-ɪɴ-˧ , pʰ-j-aʔ j-a-ˀ m-e-˧ , pʰ-j-ɪʔ p-a-˧ ð-e-˧ . p-j-i-˥ p-a-˧ b-j-i-˧ .",
+"errors": [],
+"spell": "ʔi→ sa→ ʔOʔ θe→ , ʔa↓ luɴ→ ʃe→ lja↗ θɔ↗ , sa→ ʧWɴ↗ tiʔ ʧWɴ↗ pʰjiʔ pji↗ , lə ɡWɴ↗ ko→ , ʔa↓ bIɴ↗ pIɴ↗ kʰwɛ↗ jaɴ→ , lo→ ʔaʔ ba→ ðe→ , θo↓ θɔ→ , ʔi→ ne→ ja→ dwiɴ→ , pOʔ pʰjaʔ pOʔ jaʔ , mə ʃi↓ ðə pʰjiɴ↓ , sa→ lOɴ↗ je→ , ʰniʔ ja→ ʧɔ→ θe→ ʔa↓ tʰi↓ , sʰɛʔ lɛʔ je↗ θa↗ tʰa↗ ba→ ðe→ , tʰo↓ ʤWɴ↓ , ʔi↓ , ko→ bIɴ→ , kʰwɛ↗ ʧʰaɴ↗ sə niʔ ka↓ , ne→ ja→ luʔ twiɴ→ , pʰjaʔ ja↓ me→ , pʰjiʔ pa→ ðe→ . pji↗ pa→ bji→ .",
+"skip": "ʔi→ sa→ ʔOʔ θe→ , ʔa↓ luɴ→ ʃe→ lja↗ θɔ↗ , sa→ ʧWɴ↗ tiʔ ʧWɴ↗ pʰjiʔ pji↗ , lə ɡWɴ↗ ko→ , ʔa↓ bIɴ↗ pIɴ↗ kʰwɛ↗ jaɴ→ , lo→ ʔaʔ ba→ ðe→ , θo↓ θɔ→ , ʔi→ ne→ ja→ dwiɴ→ , pOʔ pʰjaʔ pOʔ jaʔ , mə ʃi↓ ðə pʰjiɴ↓ , sa→ lOɴ↗ je→ , ʰniʔ ja→ ʧɔ→ θe→ ʔa↓ tʰi↓ , sʰɛʔ lɛʔ je↗ θa↗ tʰa↗ ba→ ðe→ , tʰo↓ ʤWɴ↓ , ʔi↓ , ko→ bIɴ→ , kʰwɛ↗ ʧʰaɴ↗ sə niʔ ka↓ , ne→ ja→ luʔ twiɴ→ , pʰjaʔ ja↓ me→ , pʰjiʔ pa→ ðe→ . pji↗ pa→ bji→ ."
+},
+{
+"text": "မင်္ဂလာပါ။ နေကောင်းလား။",
+"verbalized": "မင်္ဂလာပါ။ နေကောင်းလား။",
+"pieces": [
+"မင်္ဂလာပါ။ နေကောင်းလား။"
+],
+"g2p": "m-ɪɴ-˧ g-ə l-a-˧ p-a-˧ . n-e-˧ k-aʊɴ-˥ l-a-˥ .",
+"errors": [],
+"spell": "miɴ→ ɡə la→ pa→ . ne→ kWɴ↗ la↗ .",
+"skip": "miɴ→ ɡə la→ pa→ . ne→ kWɴ↗ la↗ ."
+},
+{
+"text": "ကျွန်တော်သည် ရန်ကုန်မြို့တွင် နေထိုင်ပါသည်။ မနက်တိုင်း လမ်းလျှောက်ပြီး ကော်ဖီသောက်ပါသည်။",
+"verbalized": "ကျွန်တော်သည် ရန်ကုန်မြို့တွင် နေထိုင်ပါသည်။ မနက်တိုင်း လမ်းလျှောက်ပြီး ကော်ဖီသောက်ပါသည်။",
+"pieces": [
+"ကျွန်တော်သည် ရန်ကုန်မြို့တွင် နေထိုင်ပါသည်။ မနက်တိုင်း လမ်းလျှောက်ပြီး ကော်ဖီသောက်ပါသည်။"
+],
+"g2p": "tɕ-ə n-ɔ-˧ θ-e-˧ , j-aɴ-˧ g-oʊɴ-˧ m-j-o-ˀ t-w-ɪɴ-˧ , n-e-˧ tʰ-aɪɴ-˧ p-a-˧ ð-e-˧ . m-ə n-ɛʔ t-aɪɴ-˥ , l-aɴ-˥ l̥-j-aʊʔ p-j-i-˥ , k-ɔ-˧ pʰ-i-˧ θ-aʊʔ p-a-˧ ð-e-˧ .",
+"errors": [],
+"spell": "ʧə nɔ→ θe→ , jaɴ→ ɡOɴ→ mjo↓ twiɴ→ , ne→ tʰIɴ→ pa→ ðe→ . mə nɛʔ tIɴ↗ , laɴ↗ ʰljWʔ pji↗ , kɔ→ pʰi→ θWʔ pa→ ðe→ .",
+"skip": "ʧə nɔ→ θe→ , jaɴ→ ɡOɴ→ mjo↓ twiɴ→ , ne→ tʰIɴ→ pa→ ðe→ . mə nɛʔ tIɴ↗ , laɴ↗ ʰljWʔ pji↗ , kɔ→ pʰi→ θWʔ pa→ ðe→ ."
+},
+{
+"text": "သူမသည် စာအုပ်ဆိုင်သို့ သွားပြီး စာအုပ်များကို ဝယ်ယူခဲ့သောကြောင့် အိမ်သို့ နောက်ကျမှ ပြန်ရောက်ခဲ့ပြီး ညစာကို တစ်ယောက်တည်း စားခဲ့ရသော်လည်း ပျော်ရွှင်နေခဲ့သည်။",
+"verbalized": "သူမသည် စာအုပ်ဆိုင်သို့ သွားပြီး စာအုပ်များကို ဝယ်ယူခဲ့သောကြောင့် အိမ်သို့ နောက်ကျမှ ပြန်ရောက်ခဲ့ပြီး ညစာကို တစ်ယောက်တည်း စားခဲ့ရသော်လည်း ပျော်ရွှင်နေခဲ့သည်။",
+"pieces": [
+"သူမသည် စာအုပ်ဆိုင်သို့ သွားပြီး စာအုပ်များကို ဝယ်ယူခဲ့သောကြောင့် အိမ်သို့ နောက်ကျမှ ပြန်ရောက်ခဲ့ပြီး ညစာကို တစ်ယောက်တည်း စားခဲ့ရသော်လည်း ပျော်ရွှင်နေခဲ့သည်။"
+],
+"g2p": "θ-u-˧ m-a-ˀ θ-e-˧ , s-a-˧ ʔ-oʊʔ sʰ-aɪɴ-˧ θ-o-ˀ , θ-w-a-˥ b-j-i-˥ , s-a-˧ ʔ-oʊʔ m-j-a-˥ g-o-˧ , w-ɛ-˧ j-u-˧ g-ɛ-ˀ ð-ɔ-˥ dʑ-aʊɴ-ˀ , ʔ-eɪɴ-˧ θ-o-ˀ , n-aʊʔ dʑ-a-ˀ m̥-a-ˀ , p-j-aɴ-˧ j-aʊʔ kʰ-ɛ-ˀ b-j-i-˥ , ɲ-a-ˀ z-a-˧ g-o-˧ , t-ə j-aʊʔ t-e-˥ , s-a-˥ g-ɛ-ˀ j-a-ˀ θ-ɔ-˧ l-ɛ-˥ , p-j-ɔ-˧ ʃ-w-ɪɴ-˧ n-e-˧ g-ɛ-ˀ ð-e-˧ .",
+"errors": [],
+"spell": "θu→ ma↓ θe→ , sa→ ʔOʔ sʰIɴ→ θo↓ , θwa↗ bji↗ , sa→ ʔOʔ mja↗ ɡo→ , wɛ→ ju→ ɡɛ↓ ðɔ↗ ʤWɴ↓ , ʔAɴ→ θo↓ , nWʔ ʤa↓ ʰma↓ , pjaɴ→ jWʔ kʰɛ↓ bji↗ , ɲa↓ za→ ɡo→ , tə jWʔ te↗ , sa↗ ɡɛ↓ ja↓ θɔ→ lɛ↗ , pjɔ→ ʃwiɴ→ ne→ ɡɛ↓ ðe→ .",
+"skip": "θu→ ma↓ θe→ , sa→ ʔOʔ sʰIɴ→ θo↓ , θwa↗ bji↗ , sa→ ʔOʔ mja↗ ɡo→ , wɛ→ ju→ ɡɛ↓ ðɔ↗ ʤWɴ↓ , ʔAɴ→ θo↓ , nWʔ ʤa↓ ʰma↓ , pjaɴ→ jWʔ kʰɛ↓ bji↗ , ɲa↓ za→ ɡo→ , tə jWʔ te↗ , sa↗ ɡɛ↓ ja↓ θɔ→ lɛ↗ , pjɔ→ ʃwiɴ→ ne→ ɡɛ↓ ðe→ ."
+},
+{
+"text": "“ငါ မသွားချင်ဘူး။” လို့ သူက ပြောတယ်။",
+"verbalized": "“ငါ မသွားချင်ဘူး။” လို့ သူက ပြောတယ်။",
+"pieces": [
+"“ငါ မသွားချင်ဘူး။ ” လို့ သူက ပြောတယ်။"
+],
+"g2p": "“ ŋ-a-˧ , m-ə θ-w-a-˥ dʑ-ɪɴ-˧ b-u-˥ . ” , l-o-ˀ , θ-u-˧ g-a-ˀ , p-j-ɔ-˥ t-ɛ-˧ .",
+"errors": [],
+"spell": "ŋa→ , mə θwa↗ ʤiɴ→ bu↗ . , lo↓ , θu→ ɡa↓ , pjɔ↗ tɛ→ .",
+"skip": "ŋa→ , mə θwa↗ ʤiɴ→ bu↗ . , lo↓ , θu→ ɡa↓ , pjɔ↗ tɛ→ ."
+},
+{
+"text": "\"I am fine,\" she said. \"Are you?\"",
+"verbalized": "\"I am fine,\" she said. \"Are you?\"",
+"pieces": [
+"\"I am fine,\" she said. \"Are you? \""
+],
+"g2p": "\" I am fine , \" she said . \" Are you ? \"",
+"errors": [],
+"spell": ", , ?",
+"skip": ", , ?"
+},
+{
+"text": "Mr. Smith went to Washington. He met Dr. Jones at 3 p.m. They talked about the U.S.A. and its history.",
+"verbalized": "Mr. Smith went to Washington. He met Dr. Jones at သုံး p.m. They talked about the U.S.A. and its history.",
+"pieces": [
+"Mr. Smith went to Washington. He met Dr. Jones at သုံး p.m. They talked about the U.S.A. and its history."
+],
+"g2p": "Mr . Smith went to Washington . He met Dr . Jones at 3 p . m . They talked about the U . S . A . and its history .",
+"errors": [],
+"spell": "θOɴ↗",
+"skip": "θOɴ↗"
+},
+{
+"text": "J. K. Rowling wrote many books, e.g. Harry Potter. It sold well, etc. Then she rested.",
+"verbalized": "J. K. Rowling wrote many books, e.g. Harry Potter. It sold well, etc. Then she rested.",
+"pieces": [
+"J. K. Rowling wrote many books, e.g. Harry Potter. It sold well, etc. Then she rested."
+],
+"g2p": "J . K . Rowling wrote many books , e . g . Harry Potter . It sold well , etc . Then she rested .",
+"errors": [],
+"spell": "",
+"skip": ""
+},
+{
+"text": "မြန်မာနိုင်ငံ၏ မြို့တော်မှာ နေပြည်တော် ဖြစ်ပြီး အကြီးဆုံးမြို့မှာ ရန်ကုန် ဖြစ်သည်၊ မန္တလေးသည် ဒုတိယအကြီးဆုံးမြို့ ဖြစ်သည်။",
+"verbalized": "မြန်မာနိုင်ငံ၏ မြို့တော်မှာ နေပြည်တော် ဖြစ်ပြီး အကြီးဆုံးမြို့မှာ ရန်ကုန် ဖြစ်သည်၊ မန္တလေးသည် ဒုတိယအကြီးဆုံးမြို့ ဖြစ်သည်။",
+"pieces": [
+"မြန်မာနိုင်ငံ၏ မြို့တော်မှာ နေပြည်တော် ဖြစ်ပြီး အကြီးဆုံးမြို့မှာ ရန်ကုန် ဖြစ်သည်၊ မန္တလေးသည် ဒုတိယအကြီးဆုံးမြို့ ဖြစ်သည်။"
+],
+"g2p": "m-j-aɴ-˧ m-a-˧ n-aɪɴ-˧ ŋ-aɴ-˧ ʔ-i-ˀ , m-j-o-ˀ t-ɔ-˧ m̥-a-˧ , n-e-˧ p-j-i-˧ t-ɔ-˧ , pʰ-j-ɪʔ p-j-i-˥ , ʔ-a-ˀ dʑ-i-˥ z-oʊɴ-˥ m-j-o-ˀ m̥-a-˧ , j-aɴ-˧ g-oʊɴ-˧ , pʰ-j-ɪʔ ð-e-˧ , m-aɴ-˧ d-ə l-e-˥ ð-e-˧ , d-u-ˀ d-i-ˀ j-a-ˀ ʔ-a-ˀ dʑ-i-˥ z-oʊɴ-˥ m-j-o-ˀ , pʰ-j-ɪʔ ð-e-˧ .",
+"errors": [],
+"spell": "mjaɴ→ ma→ nIɴ→ ŋaɴ→ ʔi↓ , mjo↓ tɔ→ ʰma→ , ne→ pji→ tɔ→ , pʰjiʔ pji↗ , ʔa↓ ʤi↗ zOɴ↗ mjo↓ ʰma→ , jaɴ→ ɡOɴ→ , pʰjiʔ ðe→ , maɴ→ də le↗ ðe→ , du↓ di↓ ja↓ ʔa↓ ʤi↗ zOɴ↗ mjo↓ , pʰjiʔ ðe→ .",
+"skip": "mjaɴ→ ma→ nIɴ→ ŋaɴ→ ʔi↓ , mjo↓ tɔ→ ʰma→ , ne→ pji→ tɔ→ , pʰjiʔ pji↗ , ʔa↓ ʤi↗ zOɴ↗ mjo↓ ʰma→ , jaɴ→ ɡOɴ→ , pʰjiʔ ðe→ , maɴ→ də le↗ ðe→ , du↓ di↓ ja↓ ʔa↓ ʤi↗ zOɴ↗ mjo↓ , pʰjiʔ ðe→ ."
+},
+{
+"text": "ဆရာက ကျောင်းသားများအား စာမေးပွဲအတွက် ကြိုးစားရန်၊ အချိန်မှန်မှန် အိပ်ရန်နှင့် အစားအသောက်ကို ဂရုစိုက်ရန် မှာကြားခဲ့သည်။",
+"verbalized": "ဆရာက ကျောင်းသားများအား စာမေးပွဲအတွက် ကြိုးစားရန်၊ အချိန်မှန်မှန် အိပ်ရန်နှင့် အစားအသောက်ကို ဂရုစိုက်ရန် မှာကြားခဲ့သည်။",
+"pieces": [
+"ဆရာက ကျောင်းသားများအား စာမေးပွဲအတွက် ကြိုးစားရန်၊ အချိန်မှန်မှန် အိပ်ရန်နှင့် အစားအသောက်ကို ဂရုစိုက်ရန် မှာကြားခဲ့သည်။"
+],
+"g2p": "sʰ-a-ˀ j-a-˧ g-a-ˀ , tɕ-aʊɴ-˥ ð-a-˥ m-j-a-˥ ʔ-a-˥ , s-a-˧ m-e-˥ p-w-ɛ-˥ ʔ-a-ˀ d-w-ɛʔ , tɕ-o-˥ z-a-˥ j-aɴ-˧ , ʔ-a-ˀ tɕʰ-eɪɴ-˧ m̥-aɴ-˧ m̥-aɴ-˧ , ʔ-eɪʔ j-aɴ-˧ n̥-ɪɴ-ˀ , ʔ-a-ˀ s-a-˥ ʔ-a-ˀ θ-aʊʔ k-o-˧ , g-a-ˀ j-u-ˀ s-aɪʔ j-aɴ-˧ , m̥-a-˧ tɕ-a-˥ g-ɛ-ˀ ð-e-˧ .",
+"errors": [],
+"spell": "sʰa↓ ja→ ɡa↓ , ʧWɴ↗ ða↗ mja↗ ʔa↗ , sa→ me↗ pwɛ↗ ʔa↓ dwɛʔ , ʧo↗ za↗ jaɴ→ , ʔa↓ ʧʰAɴ→ ʰmaɴ→ ʰmaɴ→ , ʔAʔ jaɴ→ ʰniɴ↓ , ʔa↓ sa↗ ʔa↓ θWʔ ko→ , ɡa↓ ju↓ sIʔ jaɴ→ , ʰma→ ʧa↗ ɡɛ↓ ðe→ .",
+"skip": "sʰa↓ ja→ ɡa↓ , ʧWɴ↗ ða↗ mja↗ ʔa↗ , sa→ me↗ pwɛ↗ ʔa↓ dwɛʔ , ʧo↗ za↗ jaɴ→ , ʔa↓ ʧʰAɴ→ ʰmaɴ→ ʰmaɴ→ , ʔAʔ jaɴ→ ʰniɴ↓ , ʔa↓ sa↗ ʔa↓ θWʔ ko→ , ɡa↓ ju↓ sIʔ jaɴ→ , ʰma→ ʧa↗ ɡɛ↓ ðe→ ."
+},
+{
+"text": "ဒီနေ့ ရာသီဥတု သိပ်ကောင်းတယ် ဒါကြောင့် ပန်းခြံကို သွားပြီး လမ်းလျှောက်ကြမယ် ပြီးရင် ထမင်းဆိုင်မှာ ထမင်းစားကြမယ် ညနေကျရင် အိမ်ပြန်ကြမယ်။",
+"verbalized": "ဒီနေ့ ရာသီဥတု သိပ်ကောင်းတယ် ဒါကြောင့် ပန်းခြံကို သွားပြီး လမ်းလျှောက်ကြမယ် ပြီးရင် ထမင်းဆိုင်မှာ ထမင်းစားကြမယ် ညနေကျရင် အိမ်ပြန်ကြမယ်။",
+"pieces": [
+"ဒီနေ့ ရာသီဥတု သိပ်ကောင်းတယ် ဒါကြောင့် ပန်းခြံကို သွားပြီး လမ်းလျှောက်ကြမယ် ပြီးရင် ထမင်းဆိုင်မှာ ထမင်းစားကြမယ် ညနေကျရင် အိမ်ပြန်ကြမယ်။"
+],
+"g2p": "d-i-˧ n-e-ˀ , j-a-˧ ð-i-˧ ʔ-u-ˀ d-u-ˀ , θ-eɪʔ k-aʊɴ-˥ t-ɛ-˧ , d-a-˧ dʑ-aʊɴ-ˀ , p-aɴ-˥ tɕʰ-aɴ-˧ k-o-˧ , θ-w-a-˥ b-j-i-˥ , l-aɴ-˥ l̥-j-aʊʔ tɕ-a-ˀ m-ɛ-˧ , p-j-i-˥ j-ɪɴ-˧ , tʰ-a-ˀ m-ɪɴ-˥ z-aɪɴ-˧ m̥-a-˧ , tʰ-a-ˀ m-ɪɴ-˥ s-a-˥ dʑ-a-ˀ m-ɛ-˧ , ɲ-a-ˀ n-e-˧ dʑ-a-ˀ j-ɪɴ-˧ , ʔ-eɪɴ-˧ p-j-aɴ-˧ dʑ-a-ˀ m-ɛ-˧ .",
+"errors": [],
+"spell": "di→ ne↓ , ja→ ði→ ʔu↓ du↓ , θAʔ kWɴ↗ tɛ→ , da→ ʤWɴ↓ , paɴ↗ ʧʰaɴ→ ko→ , θwa↗ bji↗ , laɴ↗ ʰljWʔ ʧa↓ mɛ→ , pji↗ jiɴ→ , tʰa↓ miɴ↗ zIɴ→ ʰma→ , tʰa↓ miɴ↗ sa↗ ʤa↓ mɛ→ , ɲa↓ ne→ ʤa↓ jiɴ→ , ʔAɴ→ pjaɴ→ ʤa↓ mɛ→ .",
+"skip": "di→ ne↓ , ja→ ði→ ʔu↓ du↓ , θAʔ kWɴ↗ tɛ→ , da→ ʤWɴ↓ , paɴ↗ ʧʰaɴ→ ko→ , θwa↗ bji↗ , laɴ↗ ʰljWʔ ʧa↓ mɛ→ , pji↗ jiɴ→ , tʰa↓ miɴ↗ zIɴ→ ʰma→ , tʰa↓ miɴ↗ sa↗ ʤa↓ mɛ→ , ɲa↓ ne→ ʤa↓ jiɴ→ , ʔAɴ→ pjaɴ→ ʤa↓ mɛ→ ."
+},
+{
+"text": "သူသည်အလွန်ရှည်လျားသောစာကြောင်းတစ်ကြောင်းကိုနေရာလွတ်မပါဘဲရေးသားထားသောကြောင့်ဖတ်ရခက်ခဲသော်လည်းဆက်လက်ဖတ်ရှုရန်ကြိုးစားခဲ့ပြီးနောက်ဆုံးတွင်နားလည်သွားခဲ့သည်။",
+"verbalized": "သူသည်အလွန်ရှည်လျားသောစာကြောင်းတစ်ကြောင်းကိုနေရာလွတ်မပါဘဲရေးသားထားသောကြောင့်ဖတ်ရခက်ခဲသော်လည်းဆက်လက်ဖတ်ရှုရန်ကြိုးစားခဲ့ပြီးနောက်ဆုံးတွင်နားလည်သွားခဲ့သည်။",
+"pieces": [
+"သူသည်အလွန်ရှည်လျားသောစာကြောင်းတစ်ကြောင်းကိုနေရာလွတ်မပါဘဲရေးသားထားသောကြောင့်ဖတ်ရခက်ခဲသော်လည်းဆက်လက်ဖတ်ရှုရန်ကြိုးစားခဲ့ပြီးနောက်ဆုံးတွင်နားလည်သွားခဲ့သည်။"
+],
+"g2p": "θ-u-˧ ð-e-˧ ʔ-a-ˀ l-ʊɴ-˧ ʃ-e-˧ l-j-a-˥ θ-ɔ-˥ s-a-˧ tɕ-aʊɴ-˥ t-ɪʔ tɕ-aʊɴ-˥ g-o-˧ n-e-˧ j-a-˧ l-ʊʔ m-a-ˀ p-a-˧ b-ɛ-˥ j-e-˥ θ-a-˥ tʰ-a-˥ ð-ɔ-˥ dʑ-aʊɴ-ˀ pʰ-aʔ j-a-ˀ kʰ-ɛʔ kʰ-ɛ-˥ θ-ɔ-˧ l-ɛ-˥ sʰ-ɛʔ l-ɛʔ pʰ-aʔ ʃ-u-ˀ j-aɴ-˧ tɕ-o-˥ z-a-˥ g-ɛ-ˀ b-j-i-˥ n-aʊʔ sʰ-oʊɴ-˥ t-w-ɪɴ-˧ n-a-˥ l-e-˧ θ-w-a-˥ g-ɛ-ˀ ð-e-˧ .",
+"errors": [],
+"spell": "θu→ ðe→ ʔa↓ luɴ→ ʃe→ lja↗ θɔ↗ sa→ ʧWɴ↗ tiʔ ʧWɴ↗ ɡo→ ne→ ja→ luʔ ma↓ pa→ bɛ↗ je↗ θa↗ tʰa↗ ðɔ↗ ʤWɴ↓ pʰaʔ ja↓ kʰɛʔ kʰɛ↗ θɔ→ lɛ↗ sʰɛʔ lɛʔ pʰaʔ ʃu↓ jaɴ→ ʧo↗ za↗ ɡɛ↓ bji↗ nWʔ sʰOɴ↗ twiɴ→ na↗ le→ θwa↗ ɡɛ↓ ðe→ .",
+"skip": "θu→ ðe→ ʔa↓ luɴ→ ʃe→ lja↗ θɔ↗ sa→ ʧWɴ↗ tiʔ ʧWɴ↗ ɡo→ ne→ ja→ luʔ ma↓ pa→ bɛ↗ je↗ θa↗ tʰa↗ ðɔ↗ ʤWɴ↓ pʰaʔ ja↓ kʰɛʔ kʰɛ↗ θɔ→ lɛ↗ sʰɛʔ lɛʔ pʰaʔ ʃu↓ jaɴ→ ʧo↗ za↗ ɡɛ↓ bji↗ nWʔ sʰOɴ↗ twiɴ→ na↗ le→ θwa↗ ɡɛ↓ ðe→ ."
+},
+{
+"text": "The quick brown fox jumps over the lazy dog, and then it runs away into the forest where nobody can find it, not even the hunters with their dogs and horses.",
+"verbalized": "The quick brown fox jumps over the lazy dog, and then it runs away into the forest where nobody can find it, not even the hunters with their dogs and horses.",
+"pieces": [
+"The quick brown fox jumps over the lazy dog, and then it runs away into the forest where nobody can find it, not even the hunters with their dogs and horses."
+],
+"g2p": "The quick brown fox jumps over the lazy dog , and then it runs away into the forest where nobody can find it , not even the hunters with their dogs and horses .",
+"errors": [],
+"spell": "",
+"skip": ""
+},
+{
+"text": "BBC သတင်းအရ NLD ပါတီသည် ရွေးကောက်ပွဲတွင် အနိုင်ရခဲ့သည်။",
+"verbalized": "BBC သတင်းအရ NLD ပါတီသည် ရွေးကောက်ပွဲတွင် အနိုင်ရခဲ့သည်။",
+"pieces": [
+"BBC သတင်းအရ NLD ပါတီသည် ရွေးကောက်ပွဲတွင် အနိုင်ရခဲ့သည်။"
+],
+"g2p": "BBC θ-ə d-ɪɴ-˥ ʔ-a-ˀ j-a-ˀ NLD p-a-˧ t-i-˧ θ-e-˧ , j-w-e-˥ k-aʊʔ p-w-ɛ-˥ t-w-ɪɴ-˧ , ʔ-ə n-aɪɴ-˧ j-a-ˀ g-ɛ-ˀ ð-e-˧ .",
+"errors": [],
+"spell": "bi→ , bi→ , si→ , θə diɴ↗ ʔa↓ ja↓ , di→ , pa→ ti→ θe→ , jwe↗ kWʔ pwɛ↗ twiɴ→ , ʔə nIɴ→ ja↓ ɡɛ↓ ðe→ .",
+"skip": "θə diɴ↗ ʔa↓ ja↓ , pa→ ti→ θe→ , jwe↗ kWʔ pwɛ↗ twiɴ→ , ʔə nIɴ→ ja↓ ɡɛ↓ ðe→ ."
+},
+{
+"text": "စျေးနှုန်းမှာ ၁၂,၅၀၀ ကျပ် ဖြစ်ပြီး ၂၀၂၄ ခုနှစ်တွင် ၁၅% တက်ခဲ့သည်။",
+"verbalized": "စျေးနှုန်းမှာ တစ်သောင်းနှစ်ထောင့်ငါးရာ ကျပ် ဖြစ်ပြီး နှစ်ထောင့်နှစ်ဆယ့်လေး ခုနှစ်တွင် ဆယ့်ငါး ရာခိုင်နှုန်း တက်ခဲ့သည်။",
+"pieces": [
+"စျေးနှုန်းမှာ တစ်သောင်းနှစ်ထောင့်ငါးရာ ကျပ် ဖြစ်ပြီး နှစ်ထောင့်နှစ်ဆယ့်လေး ခုနှစ်တွင် ဆယ့်ငါး ရာခိုင်နှုန်း တက်ခဲ့သည်။"
+],
+"g2p": "s-j-e-˥ n̥-oʊɴ-˥ m̥-a-˧ , ၁ ၂ , ၅ ၀ ၀ , tɕ-aʔ , pʰ-j-ɪʔ p-j-i-˥ , ၂ ၀ ၂ ၄ , kʰ-u-ˀ n̥-ɪʔ t-w-ɪɴ-˧ , ၁ ၅ % , t-ɛʔ kʰ-ɛ-ˀ ð-e-˧ .",
+"errors": [],
+"spell": "sje↗ ʰnOɴ↗ ʰma→ , tə θWɴ↗ ʰniʔ tʰWɴ↓ ŋa↗ ja→ , ʧaʔ , pʰjiʔ pji↗ , ʰniʔ tʰWɴ↓ ʰniʔ sʰɛ↓ le↗ , kʰu↓ ʰniʔ twiɴ→ , sʰɛ↓ ŋa↗ , ja→ kʰIɴ→ ʰnOɴ↗ , tɛʔ kʰɛ↓ ðe→ .",
+"skip": "sje↗ ʰnOɴ↗ ʰma→ , tə θWɴ↗ ʰniʔ tʰWɴ↓ ŋa↗ ja→ , ʧaʔ , pʰjiʔ pji↗ , ʰniʔ tʰWɴ↓ ʰniʔ sʰɛ↓ le↗ , kʰu↓ ʰniʔ twiɴ→ , sʰɛ↓ ŋa↗ , ja→ kʰIɴ→ ʰnOɴ↗ , tɛʔ kʰɛ↓ ðe→ ."
+},
+{
+"text": "What? Really! Yes… I think so.",
+"verbalized": "What? Really! Yes… I think so.",
+"pieces": [
+"What? Really! Yes… I think so."
+],
+"g2p": "What ? Really ! Yes … I think so .",
+"errors": [],
+"spell": "",
+"skip": ""
+},
+{
+"text": "ဦးအောင်ကျော်က “မနက်ဖြန် လာခဲ့ပါ” ဟု ပြောသည်။ သို့သော် ကျွန်တော် မလာနိုင်ခဲ့ပါ။",
+"verbalized": "ဦးအောင်ကျော်က “မနက်ဖြန် လာခဲ့ပါ” ဟု ပြောသည်။ သို့သော် ကျွန်တော် မလာနိုင်ခဲ့ပါ။",
+"pieces": [
+"ဦးအောင်ကျော်က “မနက်ဖြန် လာခဲ့ပါ” ဟု ပြောသည်။ သို့သော် ကျွန်တော် မလာနိုင်ခဲ့ပါ။"
+],
+"g2p": "ʔ-u-˥ ʔ-aʊɴ-˧ tɕ-ɔ-˧ k-a-ˀ , “ m-ə n-ɛʔ pʰ-j-aɴ-˧ , l-a-˧ g-ɛ-ˀ b-a-˧ ” , h-u-ˀ , p-j-ɔ-˥ ð-e-˧ . θ-o-ˀ θ-ɔ-˧ , tɕ-ə n-ɔ-˧ , m-ə l-a-˧ n-aɪɴ-˧ g-ɛ-ˀ b-a-˧ .",
+"errors": [],
+"spell": "ʔu↗ ʔWɴ→ ʧɔ→ ka↓ , mə nɛʔ pʰjaɴ→ , la→ ɡɛ↓ ba→ , hu↓ , pjɔ↗ ðe→ . θo↓ θɔ→ , ʧə nɔ→ , mə la→ nIɴ→ ɡɛ↓ ba→ .",
+"skip": "ʔu↗ ʔWɴ→ ʧɔ→ ka↓ , mə nɛʔ pʰjaɴ→ , la→ ɡɛ↓ ba→ , hu↓ , pjɔ↗ ðe→ . θo↓ θɔ→ , ʧə nɔ→ , mə la→ nIɴ→ ɡɛ↓ ba→ ."
+},
+{
+"text": "Vol. 3 of the series, ch. 12, pp. 45-67 covers it. See fig. 2 for details.",
+"verbalized": "Vol. သုံး of the series, ch. ဆယ့်နှစ်, pp. လေးဆယ့်ငါး - ခြောက်ဆယ့်ခုနစ် covers it. See fig. နှစ် for details.",
+"pieces": [
+"Vol. သုံး of the series, ch. ဆယ့်နှစ်, pp. လေးဆယ့်ငါး - ခြောက်ဆယ့်ခုနစ် covers it. See fig. နှစ် for details."
+],
+"g2p": "Vol . 3 of the series , ch . 1 2 , pp . 4 5 - 6 7 covers it . See fig . 2 for details .",
+"errors": [],
+"spell": "θOɴ↗ , sʰɛ↓ ʰniʔ , le↗ sʰɛ↓ ŋa↗ , , ʧʰWʔ sʰɛ↓ kʰə niʔ , ʰniʔ",
+"skip": "θOɴ↗ , sʰɛ↓ ʰniʔ , le↗ sʰɛ↓ ŋa↗ , , ʧʰWʔ sʰɛ↓ kʰə niʔ , ʰniʔ"
+},
+{
+"text": "စာကိုယ် စမ်းသပ်ချက်",
+"verbalized": "စာကိုယ် စမ်းသပ်ချက်",
+"pieces": [
+"စာကိုယ် စမ်းသပ်ချက်"
+],
+"g2p": "s-a-˧ k-o-˧ , s-aɴ-˥ θ-aʔ tɕʰ-ɛʔ",
+"errors": [],
+"spell": "sa→ ko→ , saɴ↗ θaʔ ʧʰɛʔ",
+"skip": "sa→ ko→ , saɴ↗ θaʔ ʧʰɛʔ"
+},
+{
+"text": "အခန်း ၁",
+"verbalized": "အခန်း တစ်",
+"pieces": [
+"အခန်း တစ်"
+],
+"g2p": "ʔ-a-ˀ kʰ-aɴ-˥ , ၁",
+"errors": [],
+"spell": "ʔa↓ kʰaɴ↗ , tiʔ",
+"skip": "ʔa↓ kʰaɴ↗ , tiʔ"
+},
+{
+"text": "Mr. Smith went to Washington & met Dr. Jones.",
+"verbalized": "Mr. Smith went to Washington & met Dr. Jones.",
+"pieces": [
+"Mr. Smith went to Washington & met Dr. Jones."
+],
+"g2p": "Mr . Smith went to Washington & met Dr . Jones .",
+"errors": [],
+"spell": "",
+"skip": ""
+},
+{
+"text": "Second line here.",
+"verbalized": "Second line here.",
+"pieces": [
+"Second line here."
+],
+"g2p": "Second line here .",
+"errors": [],
+"spell": "",
+"skip": ""
+},
+{
+"text": "ဆက်လက်ဖော်ပြချက်။",
+"verbalized": "ဆက်လက်ဖော်ပြချက်။",
+"pieces": [
+"ဆက်လက်ဖော်ပြချက်။"
+],
+"g2p": "sʰ-ɛʔ l-ɛʔ pʰ-ɔ-˧ p-j-a-ˀ tɕʰ-ɛʔ .",
+"errors": [],
+"spell": "sʰɛʔ lɛʔ pʰɔ→ pja↓ ʧʰɛʔ .",
+"skip": "sʰɛʔ lɛʔ pʰɔ→ pja↓ ʧʰɛʔ ."
+},
+{
+"text": "Chapter “Two”",
+"verbalized": "Chapter “Two”",
+"pieces": [
+"Chapter “Two”"
+],
+"g2p": "Chapter “ Two ”",
+"errors": [],
+"spell": ",",
+"skip": ","
+},
+{
+"text": "ကျွန်တော်သည် ရန်ကုန်မြို့တွင် နေထိုင်ပါသည်။",
+"verbalized": "ကျွန်တော်သည် ရန်ကုန်မြို့တွင် နေထိုင်ပါသည်။",
+"pieces": [
+"ကျွန်တော်သည် ရန်ကုန်မြို့တွင် နေထိုင်ပါသည်။"
+],
+"g2p": "tɕ-ə n-ɔ-˧ θ-e-˧ , j-aɴ-˧ g-oʊɴ-˧ m-j-o-ˀ t-w-ɪɴ-˧ , n-e-˧ tʰ-aɪɴ-˧ p-a-˧ ð-e-˧ .",
+"errors": [],
+"spell": "ʧə nɔ→ θe→ , jaɴ→ ɡOɴ→ mjo↓ twiɴ→ , ne→ tʰIɴ→ pa→ ðe→ .",
+"skip": "ʧə nɔ→ θe→ , jaɴ→ ɡOɴ→ mjo↓ twiɴ→ , ne→ tʰIɴ→ pa→ ðe→ ."
+}
+]

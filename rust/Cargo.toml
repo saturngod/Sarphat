@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/sarphat-core", "crates/sarphat-cli"]
+members = ["crates/sarphat-core", "crates/sarphat-tts", "crates/sarphat-cli"]
 exclude = ["spikes"]
 
 [workspace.package]
@@ -11,6 +11,7 @@ publish = false
 
 [workspace.dependencies]
 sarphat-core = { path = "crates/sarphat-core" }
+sarphat-tts = { path = "crates/sarphat-tts" }
 anyhow = "1"
 thiserror = "2"
 serde = { version = "1", features = ["derive"] }
@@ -27,6 +28,11 @@ uuid = { version = "1", features = ["v4"] }
 icu_segmenter = "2"
 indexmap = { version = "2", features = ["serde"] }
 clap = { version = "4", features = ["derive"] }
+ureq = "3"
+sha2 = "0.10"
+fs4 = "0.13"
+hound = "3.5"
+ort = "=2.0.0-rc.15"
 
 [profile.release]
 strip = true

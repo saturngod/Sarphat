@@ -10,6 +10,25 @@ pub fn is_space(c: char) -> bool {
     c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c)
 }
 
+/// Python `re` `\w` (str patterns): `str.isalnum()` or `_`, i.e. letters and
+/// numbers by general category. Unlike Rust's `\w` it excludes combining marks
+/// (Burmese vowel signs), which matters for `\b`.
+pub fn is_word(c: char) -> bool {
+    use unicode_properties::{GeneralCategoryGroup as G, UnicodeGeneralCategory};
+    c == '_' || matches!(c.general_category_group(), G::Letter | G::Number)
+}
+
+/// Python `re` `\d` (str patterns): Unicode decimal digits (Nd).
+pub fn is_decimal(c: char) -> bool {
+    use unicode_properties::{GeneralCategory, UnicodeGeneralCategory};
+    c.general_category() == GeneralCategory::DecimalNumber
+}
+
+/// `str.split()` with no separator.
+pub fn split(s: &str) -> impl Iterator<Item = &str> {
+    s.split(is_space).filter(|t| !t.is_empty())
+}
+
 /// `str.strip()`.
 pub fn strip(s: &str) -> &str {
     s.trim_matches(is_space)

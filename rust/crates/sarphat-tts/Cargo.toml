@@ -1,0 +1,22 @@
+[package]
+name = "sarphat-tts"
+description = "Sarphat TTS engines and the inference worker"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+sarphat-core.workspace = true
+thiserror.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+regex.workspace = true
+indexmap.workspace = true
+ort.workspace = true
+hound.workspace = true
+tempfile.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+sha2.workspace = true

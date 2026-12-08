@@ -1,4 +1,4 @@
-//! Sarphat core: everything except the UI and the TTS engines.
+//! Sarphat core: everything except the UI and TTS inference.
 //!
 //! Ported from the Python app (`sarphat/`). Behaviour is kept identical where
 //! the output is user-visible or stored (chapter text, segment boundaries,
@@ -7,6 +7,7 @@
 
 pub mod epub;
 pub mod library;
+pub mod models;
 pub mod paths;
 pub mod py;
 pub mod settings;

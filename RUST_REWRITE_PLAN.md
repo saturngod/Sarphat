@@ -53,6 +53,25 @@ Decisions made on the way:
 
 Not done: `paragraphs_from_html` returns plain paragraphs only. The block model for the reader (§5) comes with the reader work.
 
+## 0.2 Phase 2 status (engines and download)
+
+Done in `sarphat-core::models` (catalog, downloader) and the new `rust/crates/sarphat-tts` (engines, worker, audio helpers):
+
+| Part | Parity |
+|---|---|
+| `models::catalog` | Same repos, revisions, files, sizes and SHA-256 sums as `catalog.py`. `segment_params` now reads it |
+| `models::download` | Same files on disk (`<data>/models/<id>/<backend>/<repo path>`), `.part` resume with Range requests (416 = complete, 200 = restart), retries with backoff, SHA-256 check, free-space check (need + 50 MB), cancel, remove, disk usage. Checked with a live interrupted-and-resumed download (`examples/download_check.rs`). HTTP is `ureq` |
+| Nara frontend | Full port of `g2p_my`, `char_map`, `my_numbers`, `nara_names` and Sarphat's `latin.py`. Tables are generated from the Python source (`rust/tools/gen_nara_tables.py`); TSVs are embedded unmodified. Output (verbalized text, Nara pieces, g2p phonemes and errors, `to_phonemes` in spell and skip mode) is **identical** for 114 fixture cases and **5,948 paragraphs of two local books** (`rust/tools/gen_nara_fixtures.py`) |
+| Nara ONNX engine | `ort` on CPU. Audio is **bit-identical** to the Python app (same PCM hash, local test). Speed is the same: RTF 0.11 warm, sessions load in 0.7 s |
+| Howard GGUF | Resident `sarphat-tts-server` driver (same protocol, cancel line + grace + kill, restart after a crash) and the per-call `qwen-tts` fallback. RTF 0.33 warm, as in Python. Cancel-then-recover is tested through the worker |
+| Worker | One thread owns the engine; priority queue (load < preview < reader < export, FIFO within a priority), cancel tokens, model switch unloads the old one, `call` for engine work, status callback |
+| CLI | `sarphat models list|download|remove` (same output as Python) and `sarphat speak … -o out.wav`. MP3 output comes with export in Phase 3 |
+
+Decisions and findings:
+- **ort must be told to use the CPU.** ort rc.15's default device policy registers CoreML on macOS. With it, Nara loaded in 4.4 s, ran 2.5× slower and its audio differed from Python. `AutoDevicePolicy::PreferCPU` fixes all three.
+- **MLX is not a backend of the Rust app** (§3.3). The catalog still lists it so existing MLX files show in disk usage and can be removed; `models list` marks it unavailable.
+- Tests that need installed models (`tests/engines.rs`) pass with a note when the model is missing, so CI stays green without downloads.
+
 ## 1. What exists today (scope to port)
 
 | Python module | Lines | Responsibility | Rust replacement |
@@ -242,7 +261,7 @@ The Rust work lives in `rust/` on a `rust-rewrite` branch and is merged at Phase
 |---|---|---|
 | **0. Spikes** (≈1 wk) | (a) MLX vs GGUF-Metal benchmark (§3.3). (b) GPUI reader: Burmese shaping, highlight, scrolling, click. (c) `ort` + `cpal` on all 5 targets | Results in §0. Open items listed there |
 | **1. Core text and data** ✅ | `paths`, `settings`, `library`, `epub`, `normalize`, `burmese_words`, `splitter`; `sarphat split` CLI | Splitter golden + EPUB snapshots + 0.2.0 JSON round-trip pass. Done; see §0.1 (Zawgyi conversion still open) |
-| **2. Engines and download** | catalog, downloader, worker, Nara (frontend + ONNX), Howard GGUF Phase 1 (subprocess); `sarphat models …` and `sarphat speak` | `speak` produces matching Nara audio; Howard GGUF works through the server |
+| **2. Engines and download** ✅ | catalog, downloader, worker, Nara (frontend + ONNX), Howard GGUF Phase 1 (subprocess); `sarphat models …` and `sarphat speak` | `speak` produces matching Nara audio; Howard GGUF works through the server. Done; see §0.2 |
 | **3. Audio, reader, exporter** | cpal player + WSOLA, reader state machine, exporter, MP3/ID3, voice clips; `sarphat export` | `export book.epub --single-file` gives chapters and tags that match the Python build; reader tests pass with `FakeEngine` |
 | **4. App shell** | GPUI app state and views, native reader page (§5), all screens, i18n (en/my), media keys, shortcuts, onboarding, model screen | Feature-parity checklist (§10) passes by hand on all 3 OSes |
 | **5. Ship** | Packaging, signing, release workflow, Howard FFI (Phase 2), remove Python tree, update README | `v1.0.0` tag builds all 5 artifacts; upgrading from 0.2.0 keeps library and models |
