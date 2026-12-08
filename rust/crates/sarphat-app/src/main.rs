@@ -7,6 +7,8 @@ mod assets;
 mod controls;
 mod i18n;
 mod input;
+#[cfg(target_os = "macos")]
+mod macos;
 mod media;
 mod now_playing;
 mod sheets;
@@ -48,10 +50,14 @@ fn bind_keys(cx: &mut App) {
 }
 
 fn main() {
+    #[cfg(target_os = "macos")]
+    macos::set_app_name();
     Application::new().with_assets(assets::Assets).run(|cx: &mut App| {
         if let Err(e) = cx.text_system().add_fonts(assets::fonts()) {
             eprintln!("fonts: {e}");
         }
+        #[cfg(target_os = "macos")]
+        macos::set_dock_icon();
         bind_keys(cx);
         cx.on_action(|_: &Quit, cx| cx.quit());
         cx.set_menus(vec![Menu {

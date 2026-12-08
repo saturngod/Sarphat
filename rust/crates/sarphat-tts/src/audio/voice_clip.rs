@@ -18,6 +18,20 @@ pub const READING_PASSAGES: [&str; 3] = [
     "ညနေခင်းမှာ မိသားစုနဲ့ အတူ\nထမင်းစားရတာ ပျော်စရာပါ။\nပြီးရင် လက်ဖက်ရည်သောက်ရင်း\nနေ့စဉ်ဖြစ်ရပ်တွေကို ပြောကြပါတယ်။",
 ];
 
+/// The same kind of passages in plain everyday English, for people who would
+/// rather record in English.
+pub const ENGLISH_READING_PASSAGES: [&str; 3] = [
+    "The weather is lovely today.\nReading a good book always makes me happy.\nI am recording my voice right now\nso that I can read stories aloud in my own voice.",
+    "An early morning walk\nis good for your health.\nFlowers are blooming along the road,\nand a gentle breeze is blowing.",
+    "In the evening, we have dinner\ntogether as a family.\nAfterwards, over a cup of tea,\nwe talk about everything that happened that day.",
+];
+
+/// Passage `index` (wrapping) in Burmese, or in English when `english`.
+pub fn reading_passage(english: bool, index: usize) -> &'static str {
+    let list: &[&str] = if english { &ENGLISH_READING_PASSAGES } else { &READING_PASSAGES };
+    list[index % list.len()]
+}
+
 fn trim_silence(x: &[f32], sr: u32, threshold: f32) -> &[f32] {
     if x.is_empty() {
         return x;

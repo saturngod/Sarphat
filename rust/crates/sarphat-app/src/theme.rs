@@ -15,7 +15,6 @@ pub struct Palette {
     pub highlight: Hsla,
     pub danger: Hsla,
     pub success: Hsla,
-    pub mark_yellow: Hsla,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -30,7 +29,7 @@ fn p(
     accent: u32,
     accent_text: u32,
     highlight: u32,
-    dark: bool,
+    _dark: bool,
 ) -> Palette {
     Palette {
         bg: rgb(bg).into(),
@@ -44,7 +43,6 @@ fn p(
         highlight: rgba(highlight).into(),
         danger: rgb(0xC0392B).into(),
         success: rgb(0x2E7D4F).into(),
-        mark_yellow: rgba(if dark { 0xE0C04A55 } else { 0xF5D54A66 }).into(),
     }
 }
 

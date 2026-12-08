@@ -68,7 +68,7 @@ impl Render for SarphatApp {
                     cx.notify()
                 }
             }))
-            .on_action(cx.listener(|this, _: &AddBookmark, _, cx| this.add_bookmark("", cx)))
+            .on_action(cx.listener(|this, _: &AddBookmark, _, cx| this.add_bookmark(cx)))
             .on_action(cx.listener(|this, _: &CloseSheet, window, cx| {
                 if this.open_select.take().is_some() {
                     cx.notify();
@@ -599,12 +599,8 @@ impl SarphatApp {
                         cx.notify()
                     })))
                     .child(
-                        icon_button("highlight", "pencil", p, 16.)
-                            .on_click(cx.listener(|this, _, _, cx| this.add_bookmark("yellow", cx))),
-                    )
-                    .child(
                         icon_button("bookmark", "bookmark-plus", p, 16.)
-                            .on_click(cx.listener(|this, _, _, cx| this.add_bookmark("", cx))),
+                            .on_click(cx.listener(|this, _, _, cx| this.add_bookmark(cx))),
                     ),
             );
         div()
@@ -739,16 +735,6 @@ impl SarphatApp {
         let lines = para.lines.as_ref().map(|(_, _, _, l)| l.clone()).unwrap_or_default();
         let current = self.current;
         let highlight = HighlightStyle { background_color: Some(p.highlight), ..Default::default() };
-        let marked: Vec<(usize, gpui::Hsla)> = self
-            .record()
-            .map(|r| {
-                r.bookmarks
-                    .iter()
-                    .filter(|b| b.chapter == self.chapter && !b.color.is_empty())
-                    .map(|b| (b.segment, p.mark_yellow))
-                    .collect()
-            })
-            .unwrap_or_default();
         let dim = self.settings.dim_rest && current.is_some();
         let line_height = size * self.settings.line_height.clamp(1.2, 3.0) as f32;
         let entity = cx.entity();
@@ -774,9 +760,6 @@ impl SarphatApp {
                     let local = a - line.start..b - line.start;
                     if Some(*g) == current {
                         highs.push((local.clone(), highlight));
-                    } else if let Some((_, c)) = marked.iter().find(|(s, _)| s == g) {
-                        highs
-                            .push((local.clone(), HighlightStyle { background_color: Some(*c), ..Default::default() }));
                     } else if dim {
                         highs.push((local.clone(), HighlightStyle { color: Some(p.muted), ..Default::default() }));
                     }

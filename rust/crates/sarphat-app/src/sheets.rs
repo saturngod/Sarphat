@@ -46,10 +46,10 @@ impl SarphatApp {
             Sheet::Appearance => {
                 popover(Anchor::TopRight(TOP_BAR, 12.), 340., p, self.appearance_popover(p, cx), close)
             }
-            Sheet::Contents => sheet(t("Contents"), 460., p, self.sheet_contents(p, cx), close),
+            Sheet::Contents => sheet(t("Contents"), 460., Some(640.), p, self.sheet_contents(p, cx), close),
             Sheet::Export => modal(520., None, p, self.export_dialog(p, cx), close),
-            Sheet::Shortcuts => sheet(t("Keyboard shortcuts"), 480., p, shortcuts_list(p), close),
-            Sheet::Onboarding => sheet(t("Welcome to Sarphat"), 560., p, self.sheet_onboarding(p, cx), close),
+            Sheet::Shortcuts => sheet(t("Keyboard shortcuts"), 480., None, p, shortcuts_list(p), close),
+            Sheet::Onboarding => sheet(t("Welcome to Sarphat"), 560., None, p, self.sheet_onboarding(p, cx), close),
             Sheet::AddVoice => modal(420., None, p, self.add_voice_dialog(p, cx), close),
             // Like the Python dialog: only Esc or Cancel closes it, so a stray
             // click doesn't throw away a take.
@@ -973,7 +973,8 @@ impl SarphatApp {
         let level = self.recorder.as_ref().map(|r| r.level()).unwrap_or(0.0);
         let (min, max) = (voice_clip::MIN_SECONDS, voice_clip::MAX_SECONDS);
         let long_enough = secs >= min;
-        let passage = voice_clip::READING_PASSAGES[self.rec.passage % voice_clip::READING_PASSAGES.len()];
+        let english = self.rec.english;
+        let passage = voice_clip::reading_passage(english, self.rec.passage);
         let fmt = |s: f64| format!("0:{:02}", s.floor() as u64);
         let recording = st == RecState::Recording;
         let can_listen = st == RecState::Stopped && !self.rec.take.is_empty();
@@ -989,6 +990,23 @@ impl SarphatApp {
                 this.set_setting(cx, |s| s.microphone = name)
             })
         };
+        let lang_sel = div().w(px(330.)).flex_none().flex().child(segmented(
+            "rec-lang",
+            vec!["မြန်မာ".into(), "English".into()],
+            Some(english as usize),
+            true,
+            p,
+            |i| {
+                cx.listener(move |this, _, _, cx| {
+                    let want = i == 1;
+                    if this.rec.state != RecState::Recording && this.rec.english != want {
+                        this.rec.english = want;
+                        this.rec.passage = 0;
+                        cx.notify()
+                    }
+                })
+            },
+        ));
         let red: gpui::Hsla = gpui::rgb(0xD64545).into();
         let mut passage_box = div()
             .flex()
@@ -1002,7 +1020,13 @@ impl SarphatApp {
             .when(!recording, |d| d.border_1());
         for line in passage.lines() {
             passage_box = passage_box
-                .child(div().text_size(px(18.)).line_height(px(32.)).font_family("Noto Sans Myanmar").child(line));
+                .child(
+                    div()
+                        .text_size(px(18.))
+                        .line_height(px(32.))
+                        .when(!english, |d| d.font_family("Noto Sans Myanmar"))
+                        .child(line),
+                );
         }
 
         let meter = div()
@@ -1166,6 +1190,14 @@ impl SarphatApp {
                     p,
                 )),
             )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(12.))
+                    .child(muted(t("Language"), p).text_size(px(13.)).flex_1())
+                    .child(lang_sel),
+            )
             .child(passage_box)
             .child(div().flex().justify_end().mt(px(-8.)).child({
                 let b = disabled(pill("rec-passage", t("Different passage"), None, Btn::Flat, true, p), recording);
@@ -1247,6 +1279,9 @@ impl SarphatApp {
                 (c, c)
             };
             let ring = p.border;
+            // A slightly stronger edge than the popover border so pale swatches
+            // (Light, Paper) still read as circles.
+            let swatch_edge = p.muted.opacity(0.35);
             swatches = swatches.child(
                 div()
                     .id(eid("swatch", key))
@@ -1268,16 +1303,23 @@ impl SarphatApp {
                             .flex()
                             .items_center()
                             .justify_center()
+                            // GPUI does not clip children to a rounded parent, so each half
+                            // carries its own rounding and the hairline sits on top.
                             .child(
                                 div()
+                                    .relative()
                                     .size(px(32.))
-                                    .rounded_full()
-                                    .overflow_hidden()
-                                    .border_1()
-                                    .border_color(p.border)
                                     .flex()
-                                    .child(div().w(px(16.)).h_full().bg(left))
-                                    .child(div().w(px(16.)).h_full().bg(right)),
+                                    .child(div().w(px(16.)).h_full().rounded_l(px(16.)).bg(left))
+                                    .child(div().w(px(16.)).h_full().rounded_r(px(16.)).bg(right))
+                                    .child(
+                                        div()
+                                            .absolute()
+                                            .inset_0()
+                                            .rounded_full()
+                                            .border_1()
+                                            .border_color(swatch_edge),
+                                    ),
                             ),
                     )
                     .child(
@@ -1621,7 +1663,7 @@ impl SarphatApp {
                         .cursor_pointer()
                         .hover(move |s| s.bg(hover))
                         .on_click(cx.listener(move |this, _, _, cx| this.jump_to(ch, seg, cx)))
-                        .child(icon(if m.color.is_empty() { "bookmark-plus" } else { "pencil" }, 14., p.accent))
+                        .child(icon("bookmark-plus", 14., p.accent))
                         .child(
                             div()
                                 .flex_1()

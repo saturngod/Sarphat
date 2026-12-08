@@ -97,6 +97,8 @@ pub struct RecordUi {
     pub take: Vec<f32>,
     pub seconds: f64,
     pub passage: usize,
+    /// Read the English passages instead of the Burmese ones (default: Burmese).
+    pub english: bool,
     /// Microphone names; index 0 is the system default.
     pub mics: Vec<String>,
     pub error: String,
@@ -384,6 +386,7 @@ impl SarphatApp {
                 take: Vec::new(),
                 seconds: 0.0,
                 passage: 0,
+                english: false,
                 mics: Vec::new(),
                 error: String::new(),
             },
@@ -1115,17 +1118,16 @@ impl SarphatApp {
         }
     }
 
-    pub fn add_bookmark(&mut self, color: &str, cx: &mut Context<Self>) {
+    pub fn add_bookmark(&mut self, cx: &mut Context<Self>) {
         let Some(id) = self.book_id.clone() else { return };
         let seg = self.reader.playing_index().unwrap_or(self.pending_segment);
         let text = self.reader.segments().get(seg).map(|s| s.text().to_string()).unwrap_or_default();
-        let mut mark = Bookmark::new(self.chapter, seg, text);
-        mark.color = color.into();
+        let mark = Bookmark::new(self.chapter, seg, text);
         let _ = lock(&self.library).add_bookmark(&id, mark);
         if let Some(&p) = self.seg_para.get(seg) {
             self.list.splice(p..p + 1, 1);
         }
-        self.show_toast(if color.is_empty() { t("Bookmark added.") } else { t("Highlight added.") });
+        self.show_toast(t("Bookmark added."));
         cx.notify();
     }
 
@@ -1454,6 +1456,7 @@ impl SarphatApp {
             take: Vec::new(),
             seconds: 0.0,
             passage: self.rec.passage,
+            english: self.rec.english,
             mics,
             error: String::new(),
         };
@@ -1529,7 +1532,7 @@ impl SarphatApp {
 
     pub fn save_recording(&mut self, cx: &mut Context<Self>) {
         let name = self.voice_clip_name(cx);
-        let passage = voice_clip::READING_PASSAGES[self.rec.passage % voice_clip::READING_PASSAGES.len()];
+        let passage = voice_clip::reading_passage(self.rec.english, self.rec.passage);
         match voice_clip::save_user_voice("howard-0.6b", &name, &self.rec.take, passage) {
             Ok(_) => {
                 self.cancel_recording();

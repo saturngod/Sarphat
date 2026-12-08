@@ -328,6 +328,7 @@ pub fn modal(
 pub fn sheet(
     title: impl Into<SharedString>,
     width: f32,
+    height: Option<f32>,
     p: &Palette,
     body: AnyElement,
     on_close: impl Fn(&mut Window, &mut App) + 'static,
@@ -337,6 +338,7 @@ pub fn sheet(
     let inner = div()
         .flex()
         .flex_col()
+        .flex_1()
         .min_h_0()
         .child(
             div()
@@ -352,7 +354,7 @@ pub fn sheet(
                 .child(icon_button("sheet-close", "x", p, 16.).on_click(move |_, w, cx| close2(w, cx))),
         )
         .child(div().id("sheet-body").flex_1().min_h_0().overflow_y_scroll().px(px(24.)).pb(px(24.)).child(body));
-    modal(width, None, p, inner.into_any_element(), move |w, cx| on_close(w, cx))
+    modal(width, height, p, inner.into_any_element(), move |w, cx| on_close(w, cx))
 }
 
 #[derive(Clone, Copy)]
