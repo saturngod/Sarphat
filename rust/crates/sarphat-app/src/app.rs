@@ -229,6 +229,15 @@ pub struct SarphatApp {
     pub confirm_remove: Option<String>,
     /// The voice popover opens under the top bar (true) or above the player.
     pub voice_from_top: bool,
+    /// The full-window Now playing view is open.
+    pub now_playing: bool,
+    /// 0 = sentences, 1 = chapter list.
+    pub np_tab: usize,
+    pub np_lines: Vec<crate::now_playing::NpLine>,
+    pub np_list: ListState,
+    pub np_key: (String, usize, usize),
+    /// Width of the lyric text column, set each render.
+    pub np_width: f32,
     pub open_select: Option<&'static str>,
     pub dragging: Option<&'static str>,
     pub while_playing: Arc<Mutex<String>>,
@@ -385,6 +394,12 @@ impl SarphatApp {
             lib_grid: true,
             confirm_remove: None,
             voice_from_top: false,
+            now_playing: false,
+            np_tab: 0,
+            np_lines: Vec::new(),
+            np_list: ListState::new(0, ListAlignment::Top, px(1600.)),
+            np_key: (String::new(), usize::MAX, 0),
+            np_width: 600.,
             open_select: None,
             dragging: None,
             while_playing: while_playing.clone(),
@@ -420,6 +435,13 @@ impl SarphatApp {
                             }
                             _ => None,
                         };
+                    }
+                }
+                ("nowplaying", what) => {
+                    if let Some(id) = app.books().first().map(|b| b.id.clone()) {
+                        app.open_book(&id, false, cx);
+                        app.now_playing = true;
+                        app.np_tab = usize::from(what == "chapters");
                     }
                 }
                 _ => {}
@@ -1015,6 +1037,9 @@ impl SarphatApp {
             if ix < self.paras.len() {
                 self.list.splice(ix..ix + 1, 1);
             }
+        }
+        if self.now_playing && seg.is_some() {
+            self.scroll_np_to_current();
         }
         if let (Some(p), true) = (new, self.follow) {
             // Item-based jump for far targets; reveal for near ones (GPUI list quirk, plan §0 B2).

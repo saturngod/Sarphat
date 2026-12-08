@@ -8,6 +8,7 @@ mod controls;
 mod i18n;
 mod input;
 mod media;
+mod now_playing;
 mod sheets;
 mod theme;
 mod views;

@@ -16,9 +16,13 @@ impl Render for SarphatApp {
         if !self.focus.contains_focused(window, cx) && window.focused(cx).is_none() {
             window.focus(&self.focus);
         }
-        let page = match self.page {
-            Page::Library => self.render_library(&p, cx).into_any_element(),
-            Page::Reader => self.render_reader(&p, window, cx).into_any_element(),
+        let page = if self.now_playing && self.book_id.is_some() {
+            self.render_now_playing(&p, window, cx)
+        } else {
+            match self.page {
+                Page::Library => self.render_library(&p, cx).into_any_element(),
+                Page::Reader => self.render_reader(&p, window, cx).into_any_element(),
+            }
         };
         div()
             .id("root")
@@ -78,6 +82,10 @@ impl Render for SarphatApp {
                 }
                 if this.sheet == Some(Sheet::RecordVoice) {
                     this.cancel_recording();
+                }
+                if this.sheet.is_none() && this.now_playing {
+                    this.close_now_playing(cx);
+                    return;
                 }
                 if this.sheet.take().is_none() && this.page == Page::Reader {
                     this.close_book(cx);
@@ -658,7 +666,7 @@ impl SarphatApp {
 
     /// Greedy line filling over ICU break points with real shaped widths
     /// (GPUI's own wrapper can split a Burmese cluster; plan §0 B1).
-    fn layout_lines(
+    pub(crate) fn layout_lines(
         text: &str,
         breaks: &[usize],
         font: &Font,
@@ -781,10 +789,7 @@ impl SarphatApp {
     /// The player bar (QML `MiniPlayer`): book and sentence on the left,
     /// transport and scrubber in the centre, speed, voice, sleep and follow on the right.
     fn render_player(&mut self, p: &Palette, cx: &mut Context<Self>) -> impl IntoElement {
-        let playing = self.reader.is_playing();
-        let busy = self.reader.is_buffering() || matches!(self.model_state, ModelState::Loading(_));
-        let (elapsed, total) = self.elapsed_total();
-        let rate = self.player.rate();
+        let (_, total) = self.elapsed_total();
         let error = match &self.model_state {
             ModelState::Error(e) => Some(tf("Model error: %1", &[e])),
             _ if !self.reader.error().is_empty() => Some(self.reader.error()),
@@ -800,25 +805,12 @@ impl SarphatApp {
             .or(status)
             .or_else(|| self.current_sentence())
             .unwrap_or_else(|| t("Press play or click a sentence to listen"));
-        let voice = self.current_voice().map(|v| v.name).unwrap_or_else(|| t("No voice"));
         let rec = self.record();
         let book_title = rec.as_ref().map(|r| r.title.clone()).unwrap_or_default();
         let chapter_title = rec.as_ref().and_then(|r| r.chapter_titles.get(self.chapter).cloned()).unwrap_or_default();
         let cover_img = self.book_id.as_ref().and_then(|id| self.covers.get(id).cloned().flatten());
-        let sleep_on = self.sleep_deadline.is_some() || self.sleep_end_of_chapter;
-        let sleep_text = match (self.sleep_deadline, self.sleep_end_of_chapter) {
-            (_, true) => t("End of chapter"),
-            (Some(d), _) => fmt_time(d.saturating_duration_since(std::time::Instant::now()).as_secs_f64()),
-            _ => String::new(),
-        };
         let follow = self.follow;
         let audio = total > 0.0;
-        let frac = if total > 0.0 { elapsed / total } else { 0.0 };
-        let ready_frac = {
-            let states = self.reader.segment_states();
-            let n = states.len().max(1);
-            states.iter().filter(|s| **s == sarphat_tts::reader::SegmentState::Ready).count() as f64 / n as f64
-        };
         let in_reader = self.page == Page::Reader;
         let side = |d: gpui::Div| d.flex_1().flex_basis(px(0.)).min_w_0().flex().items_center();
         let checked = p.surface2;
@@ -873,11 +865,64 @@ impl SarphatApp {
                     }),
             );
 
-        let transport = div()
+        let center = div()
+            .flex_none()
+            .w(relative(0.36))
+            .min_w(px(260.))
+            .flex()
+            .flex_col()
+            .items_center()
+            .gap(px(4.))
+            .child(self.transport(p, false, cx))
+            .when(audio, |d| d.child(self.scrubber(p)));
+
+        let right = side(div())
+            .justify_end()
+            .gap(px(4.))
+            .child(self.player_actions(p, cx))
+            .child(icon_button("follow", "scroll-text", p, 16.).when(follow, |d| d.bg(checked)).on_click(cx.listener(
+                |this, _, _, cx| {
+                    this.follow = !this.follow;
+                    this.settings.follow_along = this.follow;
+                    this.save_settings();
+                    if this.follow {
+                        let c = this.current;
+                        this.set_current(c);
+                    }
+                    this.show_toast(if this.follow { t("Follow along: on") } else { t("Follow along: off") });
+                    cx.notify()
+                },
+            )))
+            .child(
+                icon_button("now-playing", "maximize-2", p, 16.)
+                    .on_click(cx.listener(|this, _, _, cx| this.open_now_playing(cx))),
+            );
+
+        div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(px(16.))
+            .h(px(if audio { 92. } else { 72. }))
+            .px(px(16.))
+            .border_t_1()
+            .border_color(p.border)
+            .bg(p.surface)
+            .child(left)
+            .child(center)
+            .child(right)
+            .on_mouse_down(MouseButton::Left, |_, _, _| {})
+    }
+
+    /// Previous / −15 s / play / +15 s / next; `big` for the Now playing view.
+    pub fn transport(&self, p: &Palette, big: bool, cx: &mut Context<Self>) -> gpui::Div {
+        let playing = self.reader.is_playing();
+        let busy = self.reader.is_buffering() || matches!(self.model_state, ModelState::Loading(_));
+        div()
             .flex()
             .items_center()
             .justify_center()
-            .gap(px(6.))
+            .gap(px(if big { 18. } else { 6. }))
             .child(
                 icon_button("prev-sent", "skip-back", p, 16.)
                     .on_click(cx.listener(|this, _, _, _| this.reader.previous())),
@@ -889,7 +934,7 @@ impl SarphatApp {
             .child(
                 div()
                     .id("play")
-                    .size(px(46.))
+                    .size(px(if big { 64. } else { 46. }))
                     .flex()
                     .items_center()
                     .justify_center()
@@ -908,8 +953,20 @@ impl SarphatApp {
             .child(
                 icon_button("next-sent", "skip-forward", p, 16.)
                     .on_click(cx.listener(|this, _, _, _| this.reader.next())),
-            );
-        let scrubber = div()
+            )
+    }
+
+    /// Elapsed time, chapter progress (with the generated part) and time left.
+    pub fn scrubber(&self, p: &Palette) -> gpui::Div {
+        let (elapsed, total) = self.elapsed_total();
+        let rate = self.player.rate();
+        let frac = if total > 0.0 { elapsed / total } else { 0.0 };
+        let ready_frac = {
+            let states = self.reader.segment_states();
+            let n = states.len().max(1);
+            states.iter().filter(|s| **s == sarphat_tts::reader::SegmentState::Ready).count() as f64 / n as f64
+        };
+        div()
             .flex()
             .items_center()
             .gap(px(8.))
@@ -945,21 +1002,24 @@ impl SarphatApp {
                             .w(relative(frac.clamp(0.0, 1.0) as f32)),
                     ),
             )
-            .child(format!("-{}", fmt_time((total - elapsed).max(0.0) / rate.max(0.1))));
-        let center = div()
-            .flex_none()
-            .w(relative(0.36))
-            .min_w(px(260.))
-            .flex()
-            .flex_col()
-            .items_center()
-            .gap(px(4.))
-            .child(transport)
-            .when(audio, |d| d.child(scrubber));
+            .child(format!("-{}", fmt_time((total - elapsed).max(0.0) / rate.max(0.1))))
+    }
 
+    /// Speed, voice and sleep-timer buttons.
+    pub fn player_actions(&self, p: &Palette, cx: &mut Context<Self>) -> gpui::Div {
+        let rate = self.player.rate();
+        let voice = self.current_voice().map(|v| v.name).unwrap_or_else(|| t("No voice"));
+        let sleep_on = self.sleep_deadline.is_some() || self.sleep_end_of_chapter;
+        let sleep_text = match (self.sleep_deadline, self.sleep_end_of_chapter) {
+            (_, true) => t("End of chapter"),
+            (Some(d), _) => fmt_time(d.saturating_duration_since(std::time::Instant::now()).as_secs_f64()),
+            _ => String::new(),
+        };
+        let checked = p.surface2;
         let speed_label = format!("{}×", format!("{rate:.2}").trim_end_matches('0').trim_end_matches('.'));
-        let right = side(div())
-            .justify_end()
+        div()
+            .flex()
+            .items_center()
             .gap(px(4.))
             .child(
                 div()
@@ -1023,34 +1083,6 @@ impl SarphatApp {
                     .child(icon("moon", 16., p.text))
                     .when(!sleep_text.is_empty(), |d| d.child(sleep_text)),
             )
-            .child(icon_button("follow", "scroll-text", p, 16.).when(follow, |d| d.bg(checked)).on_click(cx.listener(
-                |this, _, _, cx| {
-                    this.follow = !this.follow;
-                    this.settings.follow_along = this.follow;
-                    this.save_settings();
-                    if this.follow {
-                        let c = this.current;
-                        this.set_current(c);
-                    }
-                    this.show_toast(if this.follow { t("Follow along: on") } else { t("Follow along: off") });
-                    cx.notify()
-                },
-            )));
-
-        div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap(px(16.))
-            .h(px(if audio { 92. } else { 72. }))
-            .px(px(16.))
-            .border_t_1()
-            .border_color(p.border)
-            .bg(p.surface)
-            .child(left)
-            .child(center)
-            .child(right)
-            .on_mouse_down(MouseButton::Left, |_, _, _| {})
     }
 
     /// The open drop-down menu (speed, sleep timer, export, book).
