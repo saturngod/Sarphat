@@ -3,8 +3,12 @@
 
 pub mod audio;
 pub mod engine;
+pub mod exporter;
 pub mod howard;
 pub mod nara;
+pub mod reader;
+#[doc(hidden)]
+pub mod testing;
 pub mod worker;
 
 pub use engine::{create_engine, CancelToken, Engine, EngineError, EngineOptions, ModelKey, Voice, VoiceKind};

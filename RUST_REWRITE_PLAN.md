@@ -65,12 +65,30 @@ Done in `sarphat-core::models` (catalog, downloader) and the new `rust/crates/sa
 | Nara ONNX engine | `ort` on CPU. Audio is **bit-identical** to the Python app (same PCM hash, local test). Speed is the same: RTF 0.11 warm, sessions load in 0.7 s |
 | Howard GGUF | Resident `sarphat-tts-server` driver (same protocol, cancel line + grace + kill, restart after a crash) and the per-call `qwen-tts` fallback. RTF 0.33 warm, as in Python. Cancel-then-recover is tested through the worker |
 | Worker | One thread owns the engine; priority queue (load < preview < reader < export, FIFO within a priority), cancel tokens, model switch unloads the old one, `call` for engine work, status callback |
-| CLI | `sarphat models list|download|remove` (same output as Python) and `sarphat speak … -o out.wav`. MP3 output comes with export in Phase 3 |
+| CLI | `sarphat models list|download|remove` (same output as Python) and `sarphat speak … -o out.wav`. MP3 output is `sarphat export` (Phase 3) |
 
 Decisions and findings:
 - **ort must be told to use the CPU.** ort rc.15's default device policy registers CoreML on macOS. With it, Nara loaded in 4.4 s, ran 2.5× slower and its audio differed from Python. `AutoDevicePolicy::PreferCPU` fixes all three.
 - **MLX is not a backend of the Rust app** (§3.3). The catalog still lists it so existing MLX files show in disk usage and can be removed; `models list` marks it unavailable.
 - Tests that need installed models (`tests/engines.rs`) pass with a note when the model is missing, so CI stays green without downloads.
+
+## 0.3 Phase 3 status (audio, reader, exporter)
+
+Done in `sarphat-tts` (`audio::{mp3, npy, stretch, player}`, `exporter`, `reader`) and the CLI:
+
+| Part | Parity |
+|---|---|
+| WSOLA | Literal port of audiotsm's `wsola` (its CBuffer and normalize buffers, float32 buffers with float64 frames). Output is **bit-identical** to the Python `time_stretch` at 0.5×, 0.75×, 1.25×, 1.5×, 2× and 3× (`tests/stretch.rs`) |
+| Player | `SegmentPlayer`: same queue, rate re-timing of unstarted segments, `skip_seconds`, `position`, `queued_seconds`, volume, segment events on a notifier thread. Output is cpal on its own thread; when the device can't open 24 kHz it resamples linearly in the callback. `cpal` sits behind the default `device` feature. Checked on the Mac with `sarphat play` (2.52 s clip plays in 2.52 s; in 1.26 s at 2×) |
+| Reader | `ReaderModel`: generate-ahead thread, buffering by measured RTF (3–45 s lead), follow, next/previous/paragraph, ±15 s skip, pause, voice and model change, `audio_for_export`, WAV export. `on_change` fires outside the reader lock. The Python reader tests are ported, plus one for buffering, seeking and pausing (`tests/reader.rs`) |
+| MP3 and ID3 | LAME CBR mono, ID3v2.3 TIT2/TALB/TPE1/TRCK/TCON/COMM/APIC, CHAP/CTOC for the single file. mutagen reads every frame of a Rust-written file |
+| Export cache | `.npy` files byte-identical to `np.save`, same paths, so Python's cache is reused and the other way round |
+| Exporter | Queue, pause/resume, cancel (keeps the cache for resume), "while the reader plays" gate, per-chapter / single / both, estimates. Tests use `FakeEngine` (`tests/exporter.rs`) |
+| CLI | `sarphat export book.epub --chapters 1-3 --out dir [--single-file|--both] --bitrate --model --voice --backend --english` and `sarphat play file.wav --speed --volume` |
+
+| Voice clips | `audio::voice_clip`: decode with symphonia (WAV, MP3, FLAC, OGG, M4A/AAC), else afconvert/ffmpeg; Kaiser-windowed sinc resampling to 24 kHz instead of soxr; same silence trim, 15 s cap and 0.9 peak; same `voices/<model>/<slug>-<time>.{wav,name,txt}` files; cpal microphone `Recorder` with a live level. An MP3 gives a clip of the same length and alignment as Python's `load_file`. CLI: `sarphat voices list|add|record|remove` |
+Differences from §4: the segment-changed event fires when the device callback pulls the segment's first block,
+as in Python, not from markers in a ring; resampling is linear, not `rubato`.
 
 ## 1. What exists today (scope to port)
 
@@ -262,7 +280,7 @@ The Rust work lives in `rust/` on a `rust-rewrite` branch and is merged at Phase
 | **0. Spikes** (≈1 wk) | (a) MLX vs GGUF-Metal benchmark (§3.3). (b) GPUI reader: Burmese shaping, highlight, scrolling, click. (c) `ort` + `cpal` on all 5 targets | Results in §0. Open items listed there |
 | **1. Core text and data** ✅ | `paths`, `settings`, `library`, `epub`, `normalize`, `burmese_words`, `splitter`; `sarphat split` CLI | Splitter golden + EPUB snapshots + 0.2.0 JSON round-trip pass. Done; see §0.1 (Zawgyi conversion still open) |
 | **2. Engines and download** ✅ | catalog, downloader, worker, Nara (frontend + ONNX), Howard GGUF Phase 1 (subprocess); `sarphat models …` and `sarphat speak` | `speak` produces matching Nara audio; Howard GGUF works through the server. Done; see §0.2 |
-| **3. Audio, reader, exporter** | cpal player + WSOLA, reader state machine, exporter, MP3/ID3, voice clips; `sarphat export` | `export book.epub --single-file` gives chapters and tags that match the Python build; reader tests pass with `FakeEngine` |
+| **3. Audio, reader, exporter** ✅ | cpal player + WSOLA, reader state machine, exporter, MP3/ID3, voice clips; `sarphat export` | `export book.epub --single-file` gives chapters and tags that match the Python build; reader tests pass with `FakeEngine`. Done; see §0.3 |
 | **4. App shell** | GPUI app state and views, native reader page (§5), all screens, i18n (en/my), media keys, shortcuts, onboarding, model screen | Feature-parity checklist (§10) passes by hand on all 3 OSes |
 | **5. Ship** | Packaging, signing, release workflow, Howard FFI (Phase 2), remove Python tree, update README | `v1.0.0` tag builds all 5 artifacts; upgrading from 0.2.0 keeps library and models |
 

@@ -51,6 +51,6 @@ jobs:
       - name: Audio host opens
         run: target/release/audio-onnx play audio-onnx/testdata/tone-24k.wav --allow-no-device
       - name: Build gpui-reader
-        run: cargo build --release -p gpui-reader
+        run: ../../.github/scripts/annotate.sh "gpui-reader ${{ matrix.name }}" cargo build --release -p gpui-reader
       - name: Binary sizes
         run: ls -l target/release/ | grep -E "audio-onnx|gpui-reader" || true

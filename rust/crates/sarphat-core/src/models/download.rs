@@ -194,7 +194,16 @@ pub fn default_groups(bf: &BackendFiles) -> Vec<&'static str> {
 }
 
 fn agent() -> ureq::Agent {
+    // ring's provider is deprecated only for lacking post-quantum key exchange,
+    // which public model downloads don't need; aws-lc would add a C/CMake build.
+    #[allow(deprecated)]
+    let crypto = std::sync::Arc::new(rustls::crypto::ring::default_provider());
+    let tls = ureq::tls::TlsConfig::builder()
+        .provider(ureq::tls::TlsProvider::Rustls)
+        .unversioned_rustls_crypto_provider(crypto)
+        .build();
     ureq::Agent::config_builder()
+        .tls_config(tls)
         .http_status_as_error(false)
         .timeout_connect(Some(Duration::from_secs(15)))
         .timeout_recv_response(Some(Duration::from_secs(60)))

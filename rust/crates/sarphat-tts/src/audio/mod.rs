@@ -1,4 +1,15 @@
-//! Joining segments with pauses and WAV I/O (`sarphat/audio/export.py`).
+//! Joining segments with pauses, WAV I/O, MP3 with ID3 tags (`sarphat/audio/export.py`).
+
+pub mod mp3;
+pub mod npy;
+pub mod player;
+pub mod stretch;
+pub mod voice_clip;
+
+pub use player::{Output, SegmentPlayer};
+pub use stretch::time_stretch;
+
+pub use mp3::{chapter_file_name, safe_file_name, write_mp3, ChapterMark, Mp3Writer, Tags};
 
 use std::path::Path;
 

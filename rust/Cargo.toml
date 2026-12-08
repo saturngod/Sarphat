@@ -28,7 +28,9 @@ uuid = { version = "1", features = ["v4"] }
 icu_segmenter = "2"
 indexmap = { version = "2", features = ["serde"] }
 clap = { version = "4", features = ["derive"] }
-ureq = "3"
+# rustls with ring, not aws-lc (a heavy C/CMake build on Windows)
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots", "gzip"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 sha2 = "0.10"
 fs4 = "0.13"
 hound = "3.5"

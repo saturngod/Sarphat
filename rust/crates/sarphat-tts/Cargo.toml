@@ -16,6 +16,16 @@ indexmap.workspace = true
 ort.workspace = true
 hound.workspace = true
 tempfile.workspace = true
+uuid.workspace = true
+mp3lame-encoder = "0.3.0"
+id3 = "1.17.6"
+cpal = { version = "0.18", optional = true }
+symphonia = { version = "0.5", default-features = false, features = ["wav", "pcm", "mp3", "flac", "ogg", "vorbis", "isomp4", "aac", "adpcm"] }
+
+[features]
+default = ["device"]
+# Audio output through cpal (needs ALSA headers on Linux).
+device = ["dep:cpal"]
 
 [dev-dependencies]
 serde_json.workspace = true
