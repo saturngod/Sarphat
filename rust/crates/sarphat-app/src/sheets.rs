@@ -35,7 +35,14 @@ impl SarphatApp {
         let close = move |w: &mut Window, cx: &mut App| entity.update(cx, |this, cx| this.close_sheet(w, cx));
         let el = match s {
             Sheet::Settings => modal(860., Some(680.), p, self.settings_dialog(p, cx), close),
-            Sheet::Voice => popover(Anchor::BottomLeft(PLAYER_BAR, 12.), 340., p, self.voice_popover(p, cx), close),
+            Sheet::Voice => {
+                let anchor = if self.voice_from_top {
+                    Anchor::TopRight(TOP_BAR, 12.)
+                } else {
+                    Anchor::BottomRight(PLAYER_BAR, 12.)
+                };
+                popover(anchor, 340., p, self.voice_popover(p, cx), close)
+            }
             Sheet::Appearance => {
                 popover(Anchor::TopRight(TOP_BAR, 12.), 340., p, self.appearance_popover(p, cx), close)
             }
@@ -975,10 +982,19 @@ impl SarphatApp {
                         p.surface2
                     })
                     .when(can_listen, |d| {
-                        d.cursor_pointer().on_click(cx.listener(|this, _, _, _| this.play_recording()))
+                        d.cursor_pointer().on_click(cx.listener(|this, _, _, cx| {
+                            this.play_recording();
+                            cx.notify()
+                        }))
                     })
                     .child(icon(
-                        if can_listen { "play" } else { "mic" },
+                        if can_listen && self.listening() {
+                            "pause"
+                        } else if can_listen {
+                            "play"
+                        } else {
+                            "mic"
+                        },
                         18.,
                         if recording {
                             gpui::white()

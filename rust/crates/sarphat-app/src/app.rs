@@ -637,6 +637,7 @@ impl SarphatApp {
         }
         if self.reader.is_playing()
             || self.recorder.is_some()
+            || self.preview_player.is_active()
             || !self.downloads.is_empty()
             || !self.exporter.active_jobs().is_empty()
         {
@@ -1465,10 +1466,27 @@ impl SarphatApp {
         self.rec.take.clear();
     }
 
+    /// True while the take is playing back (not paused, not finished).
+    pub fn listening(&self) -> bool {
+        self.preview_player.is_active() && !self.preview_player.is_paused()
+    }
+
+    /// Play / pause / resume the recorded take.
     pub fn play_recording(&mut self) {
-        if !self.rec.take.is_empty() {
-            self.preview_player.stop();
-            self.preview_player.enqueue(self.rec.take.clone(), 0, 0.0);
+        if self.rec.take.is_empty() {
+            return;
+        }
+        let p = &self.preview_player;
+        if p.is_active() {
+            if p.is_paused() {
+                p.resume();
+            } else {
+                p.pause();
+            }
+        } else {
+            p.stop();
+            p.set_rate(1.0);
+            p.enqueue(self.rec.take.clone(), 0, 0.0);
         }
     }
 

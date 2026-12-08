@@ -267,14 +267,20 @@ pub fn muted(text: impl Into<SharedString>, p: &Palette) -> Div {
 }
 
 /// Dimmed backdrop; clicks on it call `on_close`.
-type CloseFn = std::rc::Rc<dyn Fn(&mut Window, &mut App)>;
+pub type CloseFn = std::rc::Rc<dyn Fn(&mut Window, &mut App)>;
 
 fn backdrop(on_close: CloseFn, dim: bool) -> Div {
     div()
         .absolute()
         .inset_0()
         .when(dim, |d| d.bg(gpui::black().opacity(0.35)))
-        .on_mouse_down(MouseButton::Left, move |_, w, cx| on_close(w, cx))
+        // Occlude so the click that closes a popover doesn't also land on the
+        // button under it (which would toggle it straight back open).
+        .occlude()
+        .on_mouse_down(MouseButton::Left, move |_, w, cx| {
+            cx.stop_propagation();
+            on_close(w, cx)
+        })
 }
 
 /// A bare modal box over the window: the caller lays out everything inside.
@@ -341,7 +347,6 @@ pub fn sheet(
 #[derive(Clone, Copy)]
 pub enum Anchor {
     TopRight(f32, f32),
-    BottomLeft(f32, f32),
     BottomRight(f32, f32),
     /// Window position (context menus).
     At(gpui::Point<gpui::Pixels>),
@@ -395,7 +400,6 @@ fn floating(
         .child(body);
     let card = match anchor {
         Anchor::TopRight(top, right) => card.top(px(top)).right(px(right)),
-        Anchor::BottomLeft(bottom, left) => card.bottom(px(bottom)).left(px(left)),
         Anchor::BottomRight(bottom, right) => card.bottom(px(bottom)).right(px(right)),
         Anchor::At(pos) => card.top(pos.y).left(pos.x),
     };
