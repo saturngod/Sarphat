@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/sarphat-core", "crates/sarphat-tts", "crates/sarphat-cli"]
+members = ["crates/sarphat-core", "crates/sarphat-tts", "crates/sarphat-cli", "crates/sarphat-app"]
 exclude = ["spikes"]
 
 [workspace.package]

@@ -90,6 +90,24 @@ Done in `sarphat-tts` (`audio::{mp3, npy, stretch, player}`, `exporter`, `reader
 Differences from §4: the segment-changed event fires when the device callback pulls the segment's first block,
 as in Python, not from markers in a ring; resampling is linear, not `rubato`.
 
+## 0.4 Phase 4 status (app shell)
+
+The GPUI app is `rust/crates/sarphat-app` (binary `Sarphat`). Assets (icons, fonts, samples, the Burmese `.ts` file) are copied into `assets/` and embedded with `rust-embed`, so the binary no longer needs the Python tree.
+
+| Part | State |
+|---|---|
+| Library | Grid with covers (loaded on a thread), progress, search (IME-capable text input adapted from gpui's example), delete on hover, import by dialog or drag-and-drop, empty state, mini player and export pill |
+| Reader page | Native page from §5: ICU4X line breaks + shaped widths, one `list` item per paragraph, the chapter title as a heading, highlight of the playing segment, bookmarked highlights, dim-the-rest, click a sentence to read from it, follow-along scrolling (item jump for far, reveal for near), opens at the last position |
+| Player | Play/pause, ±15 s, previous/next chapter, speed −/+ and click-to-cycle, elapsed/remaining, status (loading, buffering, errors), sleep timer (15/30/60 min, end of chapter), follow toggle, voice button |
+| Sheets | Contents (chapters + bookmarks), Voice (model switch mid-chapter, voices with preview, English words for Nara, add a Howard clip from a file or the microphone), Appearance (themes incl. auto, font, size, line height, paragraph spacing, margins, dim), Export (range, files, bitrate, folder, estimate, progress, pause/cancel), Voices & Models (download with progress/cancel/resume, delete, GGUF quality, disk usage), Settings (language, paragraph pause, export while listening, follow along), Shortcuts, Onboarding (sample, download, use) |
+| Behaviour | Ported from `AppController`: chapter auto-advance and "finished", position saving, RTF recording, preview cache, reader audio reused by export, autoplay once a model finishes loading |
+| i18n | English source strings; Burmese read from the Python app's `sarphat_my.ts` at startup (270 strings). Language follows the OS or the setting |
+| Media keys | souvlaki: Now Playing (macOS) and MPRIS (Linux) with play/pause/next/previous. Windows SMTC needs the window handle and is not wired yet |
+| Shortcuts | Space, ←/→, ⇧←/→, ⌘←/→, J/L, [ ], ⌘B, ⌘T, ⌘O, ⌘,, ?, Esc. Bare keys are bound to `Sarphat && !TextInput`, so typing in a field is not taken |
+| Check | `SARPHAT_SMOKE=1 Sarphat` opens the first book, reads it silently, logs segment changes and quits: model load → synthesis → playback → highlight works end to end in the GUI process |
+
+Not done yet (Phase 4 follow-ups): paged layout (`one`/`two`), images in the page, text selection and the right-click menu, in-book search, Windows media keys. The §10 checklist still needs a **pass by hand** on all three OSes; the window has not been looked at by a person yet.
+
 ## 1. What exists today (scope to port)
 
 | Python module | Lines | Responsibility | Rust replacement |
@@ -281,7 +299,7 @@ The Rust work lives in `rust/` on a `rust-rewrite` branch and is merged at Phase
 | **1. Core text and data** ✅ | `paths`, `settings`, `library`, `epub`, `normalize`, `burmese_words`, `splitter`; `sarphat split` CLI | Splitter golden + EPUB snapshots + 0.2.0 JSON round-trip pass. Done; see §0.1 (Zawgyi conversion still open) |
 | **2. Engines and download** ✅ | catalog, downloader, worker, Nara (frontend + ONNX), Howard GGUF Phase 1 (subprocess); `sarphat models …` and `sarphat speak` | `speak` produces matching Nara audio; Howard GGUF works through the server. Done; see §0.2 |
 | **3. Audio, reader, exporter** ✅ | cpal player + WSOLA, reader state machine, exporter, MP3/ID3, voice clips; `sarphat export` | `export book.epub --single-file` gives chapters and tags that match the Python build; reader tests pass with `FakeEngine`. Done; see §0.3 |
-| **4. App shell** | GPUI app state and views, native reader page (§5), all screens, i18n (en/my), media keys, shortcuts, onboarding, model screen | Feature-parity checklist (§10) passes by hand on all 3 OSes |
+| **4. App shell** ✅ (by-hand pass pending) | GPUI app state and views, native reader page (§5), all screens, i18n (en/my), media keys, shortcuts, onboarding, model screen | Feature-parity checklist (§10) passes by hand on all 3 OSes. Built; see §0.4 |
 | **5. Ship** | Packaging, signing, release workflow, Howard FFI (Phase 2), remove Python tree, update README | `v1.0.0` tag builds all 5 artifacts; upgrading from 0.2.0 keeps library and models |
 
 Order inside phases is flexible, but Phase 1 → 2 → 3 is a strict dependency chain.

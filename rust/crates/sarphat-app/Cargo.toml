@@ -1,0 +1,23 @@
+[package]
+name = "sarphat-app"
+description = "Sarphat desktop app (GPUI)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "Sarphat"
+path = "src/main.rs"
+
+[dependencies]
+sarphat-core.workspace = true
+sarphat-tts.workspace = true
+gpui = "0.2.2"
+icu_segmenter.workspace = true
+rust-embed = "8"
+anyhow.workspace = true
+unicode-segmentation.workspace = true
+
+[target.'cfg(not(windows))'.dependencies]
+souvlaki = "0.8"
