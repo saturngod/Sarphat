@@ -97,10 +97,10 @@ scripts/release.sh patch      # or minor, major, or an explicit 0.3.0-beta.1
 | Platform | File |
 |---|---|
 | macOS (Apple Silicon) | `Sarphat-<version>-macos-arm64.dmg`, signed and notarized |
-| Windows x64 / ARM64 | `Sarphat-<version>-windows-x64.zip`, `…-windows-arm64.zip` |
-| Linux x64 / ARM64 | `Sarphat-<version>-linux-x64.tar.gz`, `…-linux-arm64.tar.gz` |
+| Windows x64 | `Sarphat-<version>-windows-x64.zip` |
+| Linux x64 | `Sarphat-<version>-linux-x64.tar.gz` |
 
-The version comes from the tag. On Windows ARM64 the Howard GGUF binaries are left out if qwentts.cpp fails to build there.
+The version comes from the tag. CI uses the Rust version pinned as `RUST_TOOLCHAIN` in `ci.yml`.
 
 The macOS DMG is signed with a Developer ID certificate, optionally with a provisioning profile, and notarized. Add these under **Settings > Secrets and variables > Actions**. Without `MACOS_CERTIFICATE_P12` the DMG is built unsigned.
 

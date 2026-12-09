@@ -2,7 +2,7 @@ name: CI
 
 # One workflow for everything:
 # - push to master, pull requests, manual runs: fmt + clippy, then on every
-#   platform the tests and an unsigned package (version <x.y.z>-dev.<run>),
+#   platform (macOS Apple silicon, Windows x64, Linux x64) the tests and an unsigned package (version <x.y.z>-dev.<run>),
 #   uploaded as the run's Artifacts.
 # - a v* tag (scripts/release.sh): the same, plus macOS signing and notarization,
 #   and a GitHub release with every package. Tags with a hyphen (v0.2.0-beta.1)
@@ -49,6 +49,9 @@ permissions:
 
 env:
   IS_RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') }}
+  # Pinned so a new Rust release (and its new clippy lints) cannot break CI.
+  # Raise it on purpose when moving to a newer Rust.
+  RUST_TOOLCHAIN: "1.97.0"
 
 jobs:
   lint:
@@ -57,8 +60,9 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
           components: rustfmt, clippy
       - name: System libraries (Linux)
         run: |
@@ -73,7 +77,8 @@ jobs:
 
   build:
     name: Build (${{ matrix.name }})
-    needs: lint
+    # Runs alongside lint, so a lint failure does not stop the packages.
+    if: ${{ !(github.ref == 'refs/heads/master' && startsWith(github.event.head_commit.message, 'Release ')) }}
     strategy:
       fail-fast: false
       matrix:
@@ -84,17 +89,8 @@ jobs:
           - name: windows-x64
             os: windows-latest
             gpu: cpu
-          - name: windows-arm64
-            os: windows-11-arm
-            gpu: cpu
-            # ggml on Windows ARM64 builds best with clang; if MSVC cannot build it,
-            # ship without the Howard GGUF binaries (the app falls back to Nara Mini).
-            qwentts_optional: true
           - name: linux-x64
             os: ubuntu-24.04
-            gpu: cpu
-          - name: linux-arm64
-            os: ubuntu-24.04-arm
             gpu: cpu
     runs-on: ${{ matrix.os }}
     defaults:
@@ -120,7 +116,9 @@ jobs:
           echo "SARPHAT_BUILD=${{ github.run_number }}" >> "$GITHUB_ENV"
           echo "Building Sarphat $version (${GITHUB_SHA::7}) for ${{ matrix.name }}"
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
 
       - uses: Swatinem/rust-cache@v2
         with:
@@ -138,7 +136,6 @@ jobs:
 
       - name: Build qwentts.cpp (Howard GGUF)
         if: env.IS_RELEASE == 'true' || (github.event_name == 'workflow_dispatch' && inputs.howard)
-        continue-on-error: ${{ matrix.qwentts_optional == true }}
         run: scripts/build_qwentts.sh --gpu ${{ matrix.gpu }}
 
       - name: Build and package
