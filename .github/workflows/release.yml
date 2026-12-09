@@ -64,9 +64,9 @@ jobs:
         shell: bash
         run: |
           version="${GITHUB_REF_NAME#v}"
-          code_version="$(sed -nE 's/^version = "([^"]+)"/\1/p' rust/Cargo.toml | head -1)"
+          code_version="$(sed -nE 's/^version = "([^"]+)"/\1/p' Cargo.toml | head -1)"
           if [ "$version" != "$code_version" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match version $code_version in rust/Cargo.toml"
+            echo "::error::Tag $GITHUB_REF_NAME does not match version $code_version in Cargo.toml"
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -78,11 +78,7 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: rust
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+          workspaces: .
 
       - name: System libraries (Linux)
         if: runner.os == 'Linux'
@@ -93,23 +89,24 @@ jobs:
 
       - name: Build qwentts.cpp (Howard GGUF)
         continue-on-error: ${{ matrix.qwentts_optional == true }}
-        run: python scripts/build_qwentts.py --gpu ${{ matrix.gpu }}
+        shell: bash
+        run: scripts/build_qwentts.sh --gpu ${{ matrix.gpu }}
 
       - name: Build and package
         shell: bash
         env:
           SARPHAT_BUNDLE_ID: ${{ vars.MACOS_BUNDLE_ID }}
-        run: rust/packaging/package.sh ${{ matrix.name }} "${{ steps.version.outputs.version }}"
+        run: packaging/package.sh ${{ matrix.name }} "${{ steps.version.outputs.version }}"
 
       - name: Smoke test (CLI)
         shell: bash
         run: |
           if [ "$RUNNER_OS" = "macOS" ]; then
-            ./rust/dist/Sarphat.app/Contents/Resources/bin/sarphat models list
+            ./dist/Sarphat.app/Contents/Resources/bin/sarphat models list
           elif [ "$RUNNER_OS" = "Windows" ]; then
-            ./rust/dist/Sarphat/bin/sarphat.exe models list
+            ./dist/Sarphat/bin/sarphat.exe models list
           else
-            ./rust/dist/Sarphat/bin/sarphat models list
+            ./dist/Sarphat/bin/sarphat models list
           fi
 
       # ---------------------------------------------------------------- macOS
@@ -171,19 +168,19 @@ jobs:
       - name: Sign app (macOS)
         if: runner.os == 'macOS' && steps.keychain.outputs.signed == 'true'
         run: |
-          scripts/macos_sign.sh rust/dist/Sarphat.app \
+          scripts/macos_sign.sh dist/Sarphat.app \
             "${{ steps.keychain.outputs.identity }}" \
-            rust/packaging/entitlements.plist \
+            packaging/entitlements.plist \
             "${{ steps.keychain.outputs.profile }}"
 
       - name: Build DMG (macOS)
         if: runner.os == 'macOS'
         shell: bash
         run: |
-          dmg="rust/dist/Sarphat-${{ steps.version.outputs.version }}-macos-arm64.dmg"
+          dmg="dist/Sarphat-${{ steps.version.outputs.version }}-macos-arm64.dmg"
           staging="$RUNNER_TEMP/dmg"
           rm -rf "$staging" && mkdir -p "$staging"
-          ditto rust/dist/Sarphat.app "$staging/Sarphat.app"
+          ditto dist/Sarphat.app "$staging/Sarphat.app"
           ln -s /Applications "$staging/Applications"
           hdiutil create -volname "Sarphat" -srcfolder "$staging" -fs HFS+ -format UDZO -ov "$dmg"
           if [ "${{ steps.keychain.outputs.signed }}" = "true" ]; then
@@ -231,9 +228,9 @@ jobs:
         with:
           name: sarphat-${{ matrix.name }}
           path: |
-            rust/dist/*.dmg
-            rust/dist/*.zip
-            rust/dist/*.tar.gz
+            dist/*.dmg
+            dist/*.zip
+            dist/*.tar.gz
           if-no-files-found: error
           compression-level: 0
 

@@ -1,6 +1,4 @@
 # Parity fixtures and embedded data are compared byte for byte: never convert
 # line endings (Windows runners check out with core.autocrlf=true).
-tests/fixtures/** -text
-rust/crates/*/tests/fixtures/** -text
-rust/crates/sarphat-tts/src/nara/frontend/data/** -text
-sarphat/tts/nara_frontend/*.tsv -text
+crates/*/tests/fixtures/** -text
+crates/sarphat-tts/src/nara/frontend/data/** -text

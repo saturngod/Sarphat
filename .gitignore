@@ -1,13 +1,9 @@
-__pycache__/
-*.pyc
-.venv/
 dist/
 build/
-*.egg-info/
-.pytest_cache/
 vendor/qwentts.cpp/
 bin/
-rust/spikes/out/
-rust/**/target/
-rust/tools/out/
+spikes/out/
+target/
+spikes/target/
+tools/out/
 native/mlx/.build/

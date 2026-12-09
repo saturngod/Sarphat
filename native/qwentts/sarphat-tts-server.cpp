@@ -2,7 +2,7 @@
 // engine. Loads the talker + codec once, then serves one request per stdin
 // line so the model stays in memory between segments.
 //
-// Built by scripts/build_qwentts.py, which copies this file into the pinned
+// Built by scripts/build_qwentts.sh, which copies this file into the pinned
 // qwentts.cpp checkout and adds a CMake target linking qwen-core. Only the
 // public qwen.h facade plus the CLI's own header helpers are used.
 //

@@ -9,110 +9,90 @@ Read EPUB books aloud in Burmese and export them as MP3 audiobooks. Runs on macO
 - **Export:** a chapter, a range or the whole book, as one MP3 per chapter or as a single MP3 with chapter markers. ID3 tags and cover art are included.
 - Library, bookmarks and highlights, search, sleep timer, speed control, themes, Burmese UI, keyboard shortcuts, media keys.
 
-## Install from source
+## Build from source
 
-Requires Python 3.12 and [uv](https://docs.astral.sh/uv/).
+Sarphat is written in Rust with [GPUI](https://www.gpui.rs). It needs a stable Rust toolchain. On Linux, install the system libraries first:
 
 ```bash
-uv sync --extra ui --extra mlx
+sudo apt install pkg-config libasound2-dev libdbus-1-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libvulkan-dev libx11-xcb-dev libxcb1-dev libfontconfig-dev libfreetype-dev
 ```
 
 ```bash
-uv run sarphat
+cargo run --release -p sarphat-app
 ```
 
-`--extra mlx` installs only on Apple Silicon. On Linux, install PortAudio first: `sudo apt install libportaudio2`.
+Optional Howard runtimes, built into `bin/` (picked up by the app and bundled by packaging):
 
-Optional extras:
-
-- **Howard GGUF** (Windows/Linux, or macOS without MLX): build the pinned qwentts.cpp into `bin/`. This needs CMake and a C++ compiler; `--gpu` takes `metal`, `cuda`, `vulkan` or `cpu`.
+- **Howard GGUF** (Windows/Linux, or macOS without MLX): builds the pinned qwentts.cpp. Needs CMake and a C++ compiler; `--gpu` takes `auto`, `metal`, `cuda`, `vulkan` or `cpu`. On Windows, run it from Git Bash.
 
   ```bash
-  uv run python scripts/build_qwentts.py --gpu auto
+  scripts/build_qwentts.sh --gpu auto
   ```
 
   The script builds two programs. `sarphat-tts-server` (source in `native/qwentts/`) loads the model once and keeps it in memory, so each segment only pays for generation. On an M-series Mac a four-sentence test went from RTF 0.68 to 0.33. The stock `qwen-tts` CLI is the fallback: it reloads the model for every segment and is used when the server is missing or fails to start. Set `SARPHAT_GGUF_RESIDENT=0` to force the CLI. `SARPHAT_QWENTTS` and `SARPHAT_QWENTTS_SERVER` point to binaries in other locations.
 
-- **Zawgyi conversion:** `--extra icu` (PyICU) converts Zawgyi-encoded books to Unicode. It also gives better Burmese word breaks.
+- **Howard MLX** (Apple silicon, needs Xcode): `scripts/build_mlx_server.sh` builds `sarphat-mlx-server` from `native/mlx/`. `SARPHAT_MLX_SERVER` points to a binary elsewhere.
 
 ## Command line
 
 ```bash
-uv run sarphat models list
-uv run sarphat models download nara-mini-v1 --voices shoon
-uv run sarphat models download howard-0.6b --backend gguf --quant Q4_K_M
-uv run sarphat speak "မင်္ဂလာပါ။" -o hello.mp3 --model nara-mini-v1
-uv run sarphat export book.epub --chapters 1-3 --single-file --bitrate 96
-uv run sarphat split "ပထမဝါကျ။ ဒုတိယဝါကျ။"   # show how text is split into spoken segments
+cargo run --release -p sarphat-cli -- models list
+cargo run --release -p sarphat-cli -- models download nara-mini-v1 --voices shoon
+cargo run --release -p sarphat-cli -- models download howard-0.6b --backend gguf --quant Q4_K_M
+cargo run --release -p sarphat-cli -- speak "မင်္ဂလာပါ။" -o hello.mp3 --model nara-mini-v1
+cargo run --release -p sarphat-cli -- export book.epub --chapters 1-3 --single-file --bitrate 96
+cargo run --release -p sarphat-cli -- split "ပထမဝါကျ။ ဒုတိယဝါကျ။"   # how text is split into spoken segments
 ```
 
-Set `SARPHAT_HOME` to keep the library, models and settings somewhere other than the default per-user data folder. Set `SARPHAT_BACKEND` (`onnx`, `mlx` or `gguf`) to force an engine.
+Packaged builds ship the same CLI as `sarphat` (`--help` lists `models`, `voices`, `play`, `speak`, `export`, `split`, `epub`).
+
+Set `SARPHAT_HOME` to keep the library, models and settings somewhere other than the default per-user data folder. Set `SARPHAT_BACKEND` (`onnx`, `mlx` or `gguf`) to force an engine. `SARPHAT_NO_ICU=1` uses syllable breaks instead of ICU4X word breaks. `SARPHAT_SMOKE=1` makes the app open the first book, read it silently, log and quit.
 
 ## Development
 
 ```bash
-uv run pytest                                   # unit, golden (vs Swift) and DOM-alignment tests
-uv run python scripts/update_translations.py    # re-extract strings, compile sarphat/i18n/*.qm
-uv run python scripts/make_icon.py              # redraw the app icon
-uv run python scripts/make_platform_icons.py    # icon.ico / icon.icns for packaging
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo test --release --all-targets
 ```
 
 | Path | What |
 |---|---|
-| `sarphat/epub/` | EPUB 2/3 parsing (OPF, NCX/nav, spine → chapters) |
-| `sarphat/text/` | Unicode/Zawgyi normalization, Burmese word breaks, the passage splitter |
-| `sarphat/tts/` | model catalog, resumable verified downloads, Nara ONNX, Howard MLX and GGUF engines, single TTS worker |
-| `native/qwentts/` | `sarphat-tts-server`, the resident qwentts.cpp process that Howard GGUF uses (built by `scripts/build_qwentts.py`) |
-| `sarphat/audio/` | segment player (WSOLA time-stretch), WAV/MP3 writing, ID3 chapters, voice clips |
-| `sarphat/reader.py`, `exporter.py` | read-along buffering by measured real-time factor; background export with segment cache |
-| `sarphat/ui/` | PySide6/QML shell; book pages in Qt WebEngine through an `epub://` scheme with `reader.js` highlighting |
+| `crates/sarphat-core/` | EPUB 2/3 parsing, Unicode/Zawgyi normalization, Burmese word breaks, the passage splitter, library, settings, model catalog and verified downloads |
+| `crates/sarphat-tts/` | Nara ONNX and its text frontend, Howard MLX and GGUF engines, TTS worker, read-along buffering, export, audio player (WSOLA time-stretch), MP3 and ID3 chapters, voice clips |
+| `crates/sarphat-app/` | the GPUI desktop app |
+| `crates/sarphat-cli/` | the `sarphat` command line |
+| `native/qwentts/` | `sarphat-tts-server`, the resident qwentts.cpp process that Howard GGUF uses (built by `scripts/build_qwentts.sh`) |
+| `native/mlx/` | `sarphat-mlx-server`, Howard on MLX (built by `scripts/build_mlx_server.sh`) |
+| `packaging/` | `package.sh`, icons, entitlements, Linux `.desktop` file |
+| `spikes/` | throwaway Phase 0 spikes from [RUST_REWRITE_PLAN.md](RUST_REWRITE_PLAN.md) |
 
 ### Translations
 
-The UI is in English and Burmese. Strings live in `sarphat/i18n/sarphat_my.ts`. After changing UI text, run `scripts/update_translations.py`, then translate the strings it marks "unfinished" with `pyside6-linguist`.
+The UI is in English and Burmese. Strings live in `crates/sarphat-app/assets/i18n/sarphat_my.ts`; edit the `<translation>` of a string there after changing UI text.
 
-## Rust rewrite (branch `rust-rewrite`)
-
-The app is being rewritten in Rust with [GPUI](https://www.gpui.rs) (`rust/`, plan in
-[RUST_REWRITE_PLAN.md](RUST_REWRITE_PLAN.md)). It uses the same library, settings, models
-and export cache folders as the Python app, so both can be tried on the same data.
-
-```bash
-cd rust
-cargo run --release -p sarphat-app          # the desktop app
-cargo run --release -p sarphat-cli -- --help # sarphat models|speak|export|play|voices|split
-cargo test --release --all-targets
-```
-
-- Howard GGUF needs the qwentts binaries: `python scripts/build_qwentts.py` (puts them in `./bin`).
-- `SARPHAT_HOME=/some/folder` keeps a separate library, settings and models.
-- `SARPHAT_SMOKE=1` makes the app open the first book, read it silently, log and quit.
-- Package for this machine: `rust/packaging/package.sh macos-arm64` (or `windows-x64`, `linux-x64`, …);
-  output in `rust/dist/`. On this branch, `release.yml` builds the Rust packages for a `v*` tag that
-  matches the version in `rust/Cargo.toml`.
 
 ## Packaging
 
 ```bash
-uv run python scripts/build_qwentts.py --gpu auto   # optional, bundles Howard GGUF
-uv run pyinstaller packaging/sarphat.spec --noconfirm
+scripts/build_qwentts.sh --gpu auto     # optional, bundles Howard GGUF
+scripts/build_mlx_server.sh            # optional, Apple silicon: bundles Howard MLX
+packaging/package.sh macos-arm64  # or windows-x64, windows-arm64, linux-x64, linux-arm64
 ```
 
-This produces `dist/Sarphat.app` on macOS and `dist/Sarphat/` on Windows and Linux. Models are not bundled; they download on first run.
-
-The macOS build is about 1 GB, mostly Qt WebEngine and the MLX Metal libraries. [CI](.github/workflows/ci.yml) runs the tests on macOS, Windows and Ubuntu for pushes to `main` and pull requests.
+Output goes to `dist/`. Models are not bundled; they download on first run. [CI](.github/workflows/rust.yml) runs fmt, clippy and the tests on every release target.
 
 ### Releases
 
 Pushing a `v*` tag runs [the release workflow](.github/workflows/release.yml), which builds every platform and publishes a GitHub release with the files below. A tag with a hyphen (`v0.2.0-beta.1`) becomes a pre-release.
 
-[`scripts/release.sh`](scripts/release.sh) bumps the version (`pyproject.toml`, `sarphat/__init__.py`, `uv.lock`) and the build number (`__build__`, the macOS `CFBundleVersion`), commits, tags `v<version>` and pushes:
+[`scripts/release.sh`](scripts/release.sh) bumps the version in `Cargo.toml` (and `Cargo.lock`), commits, tags `v<version>` and pushes. The build number (the macOS `CFBundleVersion`) is the release workflow run number.
 
 ```bash
 scripts/release.sh patch      # or minor, major, or an explicit 0.3.0-beta.1
 ```
 
-`--build N` sets the build number, `--no-push` stops before pushing, `--dry-run` only prints the plan. The release workflow fails if the tag does not match `__version__`.
+`--no-push` stops before pushing, `--dry-run` only prints the plan. The release workflow fails if the tag does not match the version in `Cargo.toml`.
 
 | Platform | File |
 |---|---|
@@ -144,7 +124,7 @@ Plan step 7:
 1. Tag the SagarGyi repository as `swift-final` once Sarphat reaches feature parity.
 2. Remove the Xcode project from `main`.
 
-The Swift `PassageSplitter` stays the reference for the golden test (`tests/fixtures/splitter_golden_swift.json`). Two reviewed differences are listed in `tests/test_splitter.py`.
+The Swift `PassageSplitter` stays the reference for the golden test (`crates/sarphat-core/tests/fixtures/splitter_golden_swift.json`). Reviewed differences are listed in `crates/sarphat-core/tests/parity.rs`.
 
 ## Licenses
 
@@ -152,10 +132,11 @@ Sarphat is Apache-2.0. Bundled third-party code and assets:
 
 | Component | License |
 |---|---|
-| Padauk, Noto Sans Myanmar fonts | SIL OFL 1.1 (`sarphat/ui/fonts/`) |
-| Nara Mini text frontend | Apache-2.0 with NOTICE (`sarphat/tts/nara_frontend/`) |
-| LAME via lameenc | LGPL |
-| Qt / PySide6 | LGPL-3 |
+| Padauk, Noto Sans Myanmar fonts | SIL OFL 1.1 (`crates/sarphat-app/assets/fonts/`) |
+| Zawgyi detector model (myanmar-tools) | Apache-2.0 (`crates/sarphat-core/data/`) |
+| Nara Mini text frontend | Apache-2.0 with NOTICE (`crates/sarphat-tts/src/nara/frontend/`) |
+| LAME via mp3lame-encoder | LGPL |
+| GPUI | Apache-2.0 |
 | qwentts.cpp | MIT |
 
 The Howard 0.6B and Nara Mini v1 model weights are Apache-2.0. They are downloaded from Hugging Face at pinned revisions, not redistributed.

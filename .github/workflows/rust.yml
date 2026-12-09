@@ -1,14 +1,13 @@
 name: Rust
 
-# fmt, clippy and tests for the Rust workspace (rust/) on every release target.
-# The Python CI (ci.yml) is unchanged until the rewrite replaces it.
+# fmt, clippy and tests for the Rust workspace on every release target.
 
 on:
   push:
     branches: [rust-rewrite]
-    paths: ["rust/**", "tests/fixtures/**", ".github/workflows/rust.yml", ".github/scripts/**"]
+    paths: ["Cargo.toml", "Cargo.lock", "rustfmt.toml", "crates/**", "packaging/**", ".github/workflows/rust.yml", ".github/scripts/**"]
   pull_request:
-    paths: ["rust/**", "tests/fixtures/**", ".github/workflows/rust.yml", ".github/scripts/**"]
+    paths: ["Cargo.toml", "Cargo.lock", "rustfmt.toml", "crates/**", "packaging/**", ".github/workflows/rust.yml", ".github/scripts/**"]
   workflow_dispatch:
 
 permissions:
@@ -17,9 +16,6 @@ permissions:
 jobs:
   lint:
     runs-on: ubuntu-24.04
-    defaults:
-      run:
-        working-directory: rust
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
@@ -30,9 +26,9 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y pkg-config libasound2-dev libdbus-1-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libvulkan-dev libx11-xcb-dev libxcb1-dev libfontconfig-dev libfreetype-dev
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: rust
+          workspaces: .
       - run: cargo fmt --all --check
-      - run: ../.github/scripts/annotate.sh clippy cargo clippy --all-targets -- -D warnings
+      - run: .github/scripts/annotate.sh clippy cargo clippy --all-targets -- -D warnings
 
   test:
     name: test (${{ matrix.name }})
@@ -46,9 +42,6 @@ jobs:
           - { name: windows-arm64, os: windows-11-arm }
           - { name: linux-x64, os: ubuntu-24.04 }
           - { name: linux-arm64, os: ubuntu-24.04-arm }
-    defaults:
-      run:
-        working-directory: rust
         shell: bash
     steps:
       - uses: actions/checkout@v5
@@ -58,5 +51,5 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y pkg-config libasound2-dev libdbus-1-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libvulkan-dev libx11-xcb-dev libxcb1-dev libfontconfig-dev libfreetype-dev
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: rust
-      - run: ../.github/scripts/annotate.sh "test ${{ matrix.name }}" cargo test --all-targets
+          workspaces: .
+      - run: .github/scripts/annotate.sh "test ${{ matrix.name }}" cargo test --all-targets

@@ -9,7 +9,7 @@ name: Rust spikes (Phase 0)
 on:
   push:
     branches: [rust-rewrite]
-    paths: ["rust/**", ".github/workflows/rust-spikes.yml"]
+    paths: ["spikes/**", ".github/workflows/rust-spikes.yml"]
   workflow_dispatch:
 
 permissions:
@@ -30,14 +30,14 @@ jobs:
           - { name: linux-arm64, os: ubuntu-24.04-arm }
     defaults:
       run:
-        working-directory: rust/spikes
+        working-directory: spikes
         shell: bash
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: rust/spikes
+          workspaces: spikes
       - name: Linux packages (ALSA, GPUI X11/Wayland/Vulkan)
         if: runner.os == 'Linux'
         run: |
@@ -51,6 +51,6 @@ jobs:
       - name: Audio host opens
         run: target/release/audio-onnx play audio-onnx/testdata/tone-24k.wav --allow-no-device
       - name: Build gpui-reader
-        run: ../../.github/scripts/annotate.sh "gpui-reader ${{ matrix.name }}" cargo build --release -p gpui-reader
+        run: ../.github/scripts/annotate.sh "gpui-reader ${{ matrix.name }}" cargo build --release -p gpui-reader
       - name: Binary sizes
         run: ls -l target/release/ | grep -E "audio-onnx|gpui-reader" || true
