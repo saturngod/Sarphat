@@ -23,7 +23,7 @@ use sarphat_tts::{
 };
 
 #[derive(Parser)]
-#[command(name = "sarphat", about = "Burmese EPUB read-aloud and MP3 export", version)]
+#[command(name = "sarphat", bin_name = "sarphat", about = "Burmese EPUB read-aloud and MP3 export", version)]
 struct Cli {
     #[command(subcommand)]
     cmd: Cmd,

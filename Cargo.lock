@@ -5405,7 +5405,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "sarphat-app"
+name = "sarphat"
 version = "1.0.0"
 dependencies = [
  "anyhow",

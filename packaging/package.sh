@@ -26,7 +26,7 @@ exe=""
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) exe=".exe" ;; esac
 
 cd "$repo"
-cargo build --release --locked -p sarphat-app -p sarphat-cli
+cargo build --release --locked -p sarphat -p sarphat-cli
 rel="$repo/target/release"
 rm -rf "$dist" && mkdir -p "$dist"
 
@@ -49,8 +49,8 @@ case "$name" in
   macos-*)
     app="$dist/Sarphat.app"
     mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources/bin"
-    cp "$rel/sarphat-app" "$app/Contents/MacOS/Sarphat"
-    cp "$rel/sarphat" "$app/Contents/Resources/bin/sarphat"
+    cp "$rel/sarphat" "$app/Contents/MacOS/Sarphat"
+    cp "$rel/sarphat-cli" "$app/Contents/Resources/bin/sarphat"
     cp "$here/icon.icns" "$app/Contents/Resources/icon.icns"
     copy_qwentts "$app/Contents/Resources/bin"
     cat > "$app/Contents/Info.plist" <<PLIST
@@ -80,25 +80,25 @@ case "$name" in
 </dict>
 </plist>
 PLIST
-    (cd "$dist" && mkdir cli && cp "$rel/sarphat" cli/ && tar czf "sarphat-cli-$version-$name.tar.gz" -C cli sarphat && rm -rf cli)
+    (cd "$dist" && mkdir cli && cp "$rel/sarphat-cli" cli/sarphat && tar czf "sarphat-cli-$version-$name.tar.gz" -C cli sarphat && rm -rf cli)
     ;;
   windows-*)
     out="$dist/Sarphat"
     mkdir -p "$out"
-    cp "$rel/sarphat-app.exe" "$out/Sarphat.exe"
+    cp "$rel/sarphat.exe" "$out/Sarphat.exe"
     copy_qwentts "$out/bin"
-    cp "$rel/sarphat.exe" "$out/bin/sarphat.exe"
+    cp "$rel/sarphat-cli.exe" "$out/bin/sarphat.exe"
     (cd "$dist" && 7z a -tzip "Sarphat-$version-$name.zip" Sarphat > /dev/null \
       && 7z a -tzip "sarphat-cli-$version-$name.zip" ./Sarphat/bin/sarphat.exe > /dev/null)
     ;;
   linux-*)
     out="$dist/Sarphat"
     mkdir -p "$out"
-    cp "$rel/sarphat-app" "$out/Sarphat"
+    cp "$rel/sarphat" "$out/Sarphat"
     cp "$here/sarphat.desktop" "$out/sarphat.desktop"
     cp "$here/icon.png" "$out/sarphat.png"
     copy_qwentts "$out/bin"
-    cp "$rel/sarphat" "$out/bin/sarphat"
+    cp "$rel/sarphat-cli" "$out/bin/sarphat"
     (cd "$dist" && tar czf "Sarphat-$version-$name.tar.gz" Sarphat \
       && tar czf "sarphat-cli-$version-$name.tar.gz" -C Sarphat/bin sarphat)
     ;;

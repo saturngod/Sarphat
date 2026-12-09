@@ -1,7 +1,7 @@
 //! macOS: give an unbundled run (`cargo run`) the app's real name and icon.
 //!
 //! A packaged `Sarphat.app` gets both from its Info.plist and icon.icns. A bare
-//! binary would otherwise show up as "sarphat-app" with a generic Dock icon.
+//! binary would otherwise show up as "sarphat" with a generic Dock icon.
 
 use objc2::{msg_send, AllocAnyThread};
 use objc2_app_kit::{NSApplication, NSImage};

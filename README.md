@@ -18,7 +18,7 @@ sudo apt install pkg-config libasound2-dev libdbus-1-dev libxkbcommon-dev libxkb
 ```
 
 ```bash
-cargo run --release -p sarphat-app
+cargo run --release        # the desktop app (or: cargo run -p sarphat)
 ```
 
 Optional Howard runtimes, built into `bin/` (picked up by the app and bundled by packaging):
@@ -52,15 +52,15 @@ Set `SARPHAT_HOME` to keep the library, models and settings somewhere other than
 
 ```bash
 cargo fmt --check
-cargo clippy --all-targets -- -D warnings
-cargo test --release --all-targets
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --release --workspace --all-targets
 ```
 
 | Path | What |
 |---|---|
 | `crates/sarphat-core/` | EPUB 2/3 parsing, Unicode/Zawgyi normalization, Burmese word breaks, the passage splitter, library, settings, model catalog and verified downloads |
 | `crates/sarphat-tts/` | Nara ONNX and its text frontend, Howard MLX and GGUF engines, TTS worker, read-along buffering, export, audio player (WSOLA time-stretch), MP3 and ID3 chapters, voice clips |
-| `crates/sarphat-app/` | the GPUI desktop app |
+| `crates/sarphat/` | the GPUI desktop app |
 | `crates/sarphat-cli/` | the `sarphat` command line |
 | `native/qwentts/` | `sarphat-tts-server`, the resident qwentts.cpp process that Howard GGUF uses (built by `scripts/build_qwentts.sh`) |
 | `native/mlx/` | `sarphat-mlx-server`, Howard on MLX (built by `scripts/build_mlx_server.sh`) |
@@ -69,7 +69,7 @@ cargo test --release --all-targets
 
 ### Translations
 
-The UI is in English and Burmese. Strings live in `crates/sarphat-app/assets/i18n/sarphat_my.ts`; edit the `<translation>` of a string there after changing UI text.
+The UI is in English and Burmese. Strings live in `crates/sarphat/assets/i18n/sarphat_my.ts`; edit the `<translation>` of a string there after changing UI text.
 
 
 ## Packaging
@@ -132,7 +132,7 @@ Sarphat is Apache-2.0. Bundled third-party code and assets:
 
 | Component | License |
 |---|---|
-| Padauk, Noto Sans Myanmar fonts | SIL OFL 1.1 (`crates/sarphat-app/assets/fonts/`) |
+| Padauk, Noto Sans Myanmar fonts | SIL OFL 1.1 (`crates/sarphat/assets/fonts/`) |
 | Zawgyi detector model (myanmar-tools) | Apache-2.0 (`crates/sarphat-core/data/`) |
 | Nara Mini text frontend | Apache-2.0 with NOTICE (`crates/sarphat-tts/src/nara/frontend/`) |
 | LAME via mp3lame-encoder | LGPL |

@@ -1,14 +1,10 @@
 [package]
-name = "sarphat-app"
+name = "sarphat"
 description = "Sarphat desktop app (GPUI)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
-
-[[bin]]
-name = "sarphat-app"
-path = "src/main.rs"
 
 [dependencies]
 sarphat-core.workspace = true

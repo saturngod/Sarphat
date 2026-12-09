@@ -1,6 +1,8 @@
 [workspace]
 resolver = "2"
-members = ["crates/sarphat-core", "crates/sarphat-tts", "crates/sarphat-cli", "crates/sarphat-app"]
+members = ["crates/sarphat-core", "crates/sarphat-tts", "crates/sarphat-cli", "crates/sarphat"]
+# `cargo run` starts the desktop app; build, test and clippy need --workspace for all crates.
+default-members = ["crates/sarphat"]
 exclude = ["spikes"]
 
 [workspace.package]
