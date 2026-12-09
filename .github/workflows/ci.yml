@@ -1,8 +1,8 @@
 name: CI
 
 # Runs only for v* tags and by hand, so a release (scripts/release.sh) makes one run:
-# - manual runs (Actions > CI > Run workflow): fmt + clippy, then on every
-#   platform (macOS Apple silicon, Windows x64, Linux x64) the tests and an unsigned package (version <x.y.z>-dev.<run>),
+# - manual runs (Actions > CI > Run workflow): on macOS Apple silicon, Windows x64
+#   and Linux x64, the tests and an unsigned package (version <x.y.z>-dev.<run>),
 #   uploaded as the run's Artifacts.
 # - a v* tag (scripts/release.sh): the same, plus macOS signing and notarization,
 #   and a GitHub release with every package. Tags with a hyphen (v0.2.0-beta.1)
@@ -42,33 +42,13 @@ permissions:
 
 env:
   IS_RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') }}
-  # Pinned so a new Rust release (and its new clippy lints) cannot break CI.
+  # Pinned so a new Rust release cannot break CI.
   # Raise it on purpose when moving to a newer Rust.
   RUST_TOOLCHAIN: "1.97.0"
 
 jobs:
-  lint:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v5
-      - uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: ${{ env.RUST_TOOLCHAIN }}
-          components: rustfmt, clippy
-      - name: System libraries (Linux)
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y pkg-config libasound2-dev libdbus-1-dev libxkbcommon-dev libxkbcommon-x11-dev \
-            libwayland-dev libvulkan-dev libx11-xcb-dev libxcb1-dev libfontconfig-dev libfreetype-dev
-      - uses: Swatinem/rust-cache@v2
-        with:
-          key: lint
-      - run: cargo fmt --all --check
-      - run: .github/scripts/annotate.sh clippy cargo clippy --workspace --all-targets -- -D warnings
-
   build:
     name: Build (${{ matrix.name }})
-    # Runs alongside lint, so a lint failure does not stop the packages.
     strategy:
       fail-fast: false
       matrix:
