@@ -5564,7 +5564,7 @@ dependencies = [
 
 [[package]]
 name = "sarphat"
-version = "0.3.2"
+version = "0.3.5"
 dependencies = [
  "anyhow",
  "gpui",
@@ -5582,7 +5582,7 @@ dependencies = [
 
 [[package]]
 name = "sarphat-cli"
-version = "0.3.2"
+version = "0.3.5"
 dependencies = [
  "anyhow",
  "clap",
@@ -5594,7 +5594,7 @@ dependencies = [
 
 [[package]]
 name = "sarphat-core"
-version = "0.3.2"
+version = "0.3.5"
 dependencies = [
  "dirs 6.0.0",
  "fs4",
@@ -5618,7 +5618,7 @@ dependencies = [
 
 [[package]]
 name = "sarphat-tts"
-version = "0.3.2"
+version = "0.3.5"
 dependencies = [
  "cpal",
  "fancy-regex",
