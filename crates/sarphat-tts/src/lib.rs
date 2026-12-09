@@ -1,5 +1,5 @@
 //! Sarphat TTS: engines (Nara on ONNX Runtime, Howard GGUF via the resident
-//! `sarphat-tts-server`; Howard MLX on Apple silicon via `sarphat-mlx-server`), the single inference worker, and audio helpers.
+//! `sarphat-tts-server`; Howard on MLX in-process on Apple silicon), the single inference worker, and audio helpers.
 
 pub mod audio;
 pub mod engine;

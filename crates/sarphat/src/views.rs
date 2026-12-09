@@ -696,13 +696,33 @@ impl SarphatApp {
         let mut lines = Vec::new();
         let mut line_start = 0;
         let mut last_ok = 0;
+        // Last break at a space: Burmese separates phrases with spaces, so
+        // breaking there reads better than mid-phrase, if the line stays full.
+        let mut last_space = 0;
+        let trimmed = |a: usize, b: usize| a + text[a..b].trim_end().len();
         for &b in breaks.iter().filter(|&&b| b > 0) {
-            let end = line_start + text[line_start..b].trim_end().len();
+            let end = trimmed(line_start, b);
             if last_ok > line_start && measure(line_start..end, window) > width {
-                lines.push(line_start..last_ok);
-                line_start = last_ok;
+                let cut = if last_space > line_start
+                    && last_space < last_ok
+                    && measure(line_start..trimmed(line_start, last_space), window) >= width * 0.8
+                {
+                    last_space
+                } else {
+                    last_ok
+                };
+                lines.push(line_start..cut);
+                line_start = cut;
+                // Re-check the carried-over text against the new line.
+                if cut < last_ok && measure(line_start..end, window) > width {
+                    lines.push(line_start..last_ok);
+                    line_start = last_ok;
+                }
             }
             last_ok = b;
+            if text[..b].ends_with(char::is_whitespace) {
+                last_space = b;
+            }
         }
         if line_start < text.len() {
             lines.push(line_start..text.len());

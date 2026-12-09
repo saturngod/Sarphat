@@ -208,6 +208,16 @@ fn inside_phrase_particle(t: &[char], pos: usize, word_end: impl Fn(usize) -> bo
     })
 }
 
+/// Future/relative verb suffixes (တော့|မည့်, "about to"): bound to the verb
+/// before them, so a segment never starts with one. မည်သူ ("who") and the
+/// like are words of their own.
+fn starts_with_bound_suffix(rest: &[char]) -> bool {
+    const SUFFIXES: &[&str] = &["မည့်", "မယ့်", "မည်", "မယ်"];
+    const NOT_AFTER: &[&str] = &["သူ", "သည့်", "သည်", "သို့", "မျှ", "ကဲ့", "ရွေ့"];
+    let s: String = rest.iter().collect();
+    SUFFIXES.iter().any(|p| s.strip_prefix(p).is_some_and(|after| !NOT_AFTER.iter().any(|w| after.starts_with(w))))
+}
+
 fn starts_with_attached_particle(rest: &[char]) -> bool {
     let s: String = rest.iter().collect();
     let rest = py::lstrip(&s);
@@ -304,7 +314,8 @@ pub fn split_spans(text: &str, opts: SplitOptions) -> Vec<(usize, usize)> {
         if is_punct(t[pos]) || t[pos] == '၊' || t[pos] == '။' {
             continue;
         }
-        if starts_with_attached_particle(&t[pos..(pos + 24).min(n)]) {
+        let rest = &t[pos..(pos + 24).min(n)];
+        if starts_with_attached_particle(rest) || starts_with_bound_suffix(rest) {
             continue;
         }
         good_word_ends.insert(pos);
@@ -502,6 +513,17 @@ mod tests {
         let opts = SplitOptions { words: WordBreaks::Syllable, max_characters: 60, target_characters: 20 };
         let text = "ဖတ်ရခက်ခဲသော်လည်းဆက်လက်ဖတ်ရှုရန်ကြိုးစားခဲ့ပြီးနောက်ဆုံးတွင်နားလည်သွားခဲ့သည်။";
         assert!(split(text, opts).iter().any(|p| p.starts_with("နောက်ဆုံး")));
+    }
+
+    #[test]
+    fn future_suffix_stays_with_its_verb() {
+        let text = "“ဟာ… မဟုတ်ဘူးမလား” ဟု ထိုသူက ဟန်ဆောင်ပန်ဆောင် လဲကျတော့မည့်အမူအရာ လုပ်ပြလိုက်သည်။";
+        for words in [WordBreaks::Icu, WordBreaks::Syllable] {
+            for (max, target) in [(140, 50), (60, 20), (40, 15)] {
+                let parts = split(text, SplitOptions { words, max_characters: max, target_characters: target });
+                assert!(parts.iter().all(|p| !p.starts_with("မည့်")), "{words:?}: {parts:?}");
+            }
+        }
     }
 
     #[test]

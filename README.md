@@ -5,7 +5,7 @@ Read EPUB books aloud in Burmese and export them as MP3 audiobooks. Runs on macO
 - **Read along:** the sentence being spoken is highlighted on the book page, which follows the audio.
 - **Two voice models:**
   - **Nara Mini v1** (ONNX, fast on any CPU, Burmese only, 4 voices)
-  - **Howard 0.6B** (natural voice, Burmese + English, voice cloning). It runs on MLX on Apple Silicon or GGUF via qwentts.cpp elsewhere.
+  - **Howard 0.6B** (natural voice, Burmese + English, voice cloning). On Apple silicon it runs on MLX inside the app; on Windows, Linux and Intel Macs it runs on GGUF via qwentts.cpp.
 - **Export:** a chapter, a range or the whole book, as one MP3 per chapter or as a single MP3 with chapter markers. ID3 tags and cover art are included.
 - Library, bookmarks and highlights, search, sleep timer, speed control, themes, Burmese UI, keyboard shortcuts, media keys.
 
@@ -23,7 +23,7 @@ cargo run --release        # the desktop app (or: cargo run -p sarphat)
 
 Optional Howard runtimes, built into `bin/` (picked up by the app and bundled by packaging):
 
-- **Howard GGUF** (Windows/Linux, or macOS without MLX): builds the pinned qwentts.cpp. Needs CMake and a C++ compiler; `--gpu` takes `auto`, `metal`, `cuda`, `vulkan` or `cpu`. On Windows, run it from Git Bash.
+- **Howard GGUF** (Windows, Linux, Intel Macs): builds the pinned qwentts.cpp. Needs CMake and a C++ compiler; `--gpu` takes `auto`, `metal`, `cuda`, `vulkan` or `cpu`. On Windows, run it from Git Bash.
 
   ```bash
   scripts/build_qwentts.sh --gpu auto
@@ -31,7 +31,7 @@ Optional Howard runtimes, built into `bin/` (picked up by the app and bundled by
 
   The script builds two programs. `sarphat-tts-server` (source in `native/qwentts/`) loads the model once and keeps it in memory, so each segment only pays for generation. On an M-series Mac a four-sentence test went from RTF 0.68 to 0.33. The stock `qwen-tts` CLI is the fallback: it reloads the model for every segment and is used when the server is missing or fails to start. Set `SARPHAT_GGUF_RESIDENT=0` to force the CLI. `SARPHAT_QWENTTS` and `SARPHAT_QWENTTS_SERVER` point to binaries in other locations.
 
-- **Howard MLX** (Apple silicon, needs Xcode): `scripts/build_mlx_server.sh` builds `sarphat-mlx-server` from `native/mlx/`. `SARPHAT_MLX_SERVER` points to a binary elsewhere.
+- **Howard MLX** (Apple silicon): nothing to run. The engine is Rust (mlx-rs) inside the app; the first build compiles MLX with CMake and needs Xcode for its Metal shaders. Set `CMAKE_BUILD_PARALLEL_LEVEL` to your core count to build it in parallel.
 
 ## Command line
 
@@ -59,11 +59,10 @@ cargo test --release --workspace --all-targets
 | Path | What |
 |---|---|
 | `crates/sarphat-core/` | EPUB 2/3 parsing, Unicode/Zawgyi normalization, Burmese word breaks, the passage splitter, library, settings, model catalog and verified downloads |
-| `crates/sarphat-tts/` | Nara ONNX and its text frontend, Howard MLX and GGUF engines, TTS worker, read-along buffering, export, audio player (WSOLA time-stretch), MP3 and ID3 chapters, voice clips |
+| `crates/sarphat-tts/` | Nara ONNX and its text frontend, Howard MLX (in-process, mlx-rs) and GGUF engines, TTS worker, read-along buffering, export, audio player (WSOLA time-stretch), MP3 and ID3 chapters, voice clips |
 | `crates/sarphat/` | the GPUI desktop app |
 | `crates/sarphat-cli/` | the `sarphat` command line |
 | `native/qwentts/` | `sarphat-tts-server`, the resident qwentts.cpp process that Howard GGUF uses (built by `scripts/build_qwentts.sh`) |
-| `native/mlx/` | `sarphat-mlx-server`, Howard on MLX (built by `scripts/build_mlx_server.sh`) |
 | `packaging/` | `package.sh`, icons, entitlements, Linux `.desktop` file |
 | `spikes/` | throwaway Phase 0 spikes from [RUST_REWRITE_PLAN.md](RUST_REWRITE_PLAN.md) |
 
@@ -76,7 +75,6 @@ The UI is in English and Burmese. Strings live in `crates/sarphat/assets/i18n/sa
 
 ```bash
 scripts/build_qwentts.sh --gpu auto     # optional, bundles Howard GGUF
-scripts/build_mlx_server.sh            # optional, Apple silicon: bundles Howard MLX
 packaging/package.sh macos-arm64  # or windows-x64, windows-arm64, linux-x64, linux-arm64
 ```
 

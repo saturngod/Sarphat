@@ -11,8 +11,9 @@
 # The GUI and the CLI differ only by case, so the CLI always lives in bin/
 # (macOS and Windows file systems are case-insensitive).
 # The CLI is also shipped on its own: sarphat-cli-<version>-<target>.(zip|tar.gz).
-# Howard GGUF binaries are taken from ./bin (scripts/build_qwentts.sh) when present,
-# and on macOS the Howard MLX server (scripts/build_mlx_server.sh).
+# Howard GGUF binaries are taken from ./bin (scripts/build_qwentts.sh) when present
+# (Windows, Linux; not Apple silicon, where Howard runs on MLX).
+# On Apple silicon the app also carries mlx.metallib (MLX's GPU kernels, for Howard on MLX).
 set -euo pipefail
 
 name="${1:?target name}"
@@ -32,17 +33,13 @@ rm -rf "$dist" && mkdir -p "$dist"
 
 copy_qwentts() { # $1 = destination folder
   mkdir -p "$1"
+  # Apple silicon runs Howard on MLX inside the app; GGUF is for the other platforms.
+  if [ "$(uname -s)" = Darwin ] && [ "$(uname -m)" = arm64 ]; then return 0; fi
   for b in qwen-tts sarphat-tts-server; do
     if [ -f "$repo/bin/$b$exe" ]; then cp "$repo/bin/$b$exe" "$1/"; fi
   done
   # ggml shared libraries, if the build produced any
   find "$repo/bin" -maxdepth 1 \( -name '*.dylib' -o -name '*.so*' -o -name '*.dll' \) -exec cp {} "$1/" \; 2>/dev/null || true
-  # Howard on MLX (Apple silicon, scripts/build_mlx_server.sh): the server and its
-  # resource bundles (MLX's Metal shaders), which must sit next to it.
-  if [ "$(uname -s)" = Darwin ] && [ -f "$repo/bin/sarphat-mlx-server" ]; then
-    cp "$repo/bin/sarphat-mlx-server" "$1/"
-    find "$repo/bin" -maxdepth 1 -name '*.bundle' -exec cp -R {} "$1/" \;
-  fi
 }
 
 case "$name" in
@@ -52,6 +49,16 @@ case "$name" in
     cp "$rel/sarphat" "$app/Contents/MacOS/Sarphat"
     cp "$rel/sarphat-cli" "$app/Contents/Resources/bin/sarphat"
     cp "$here/icon.icns" "$app/Contents/Resources/icon.icns"
+    # Howard on MLX runs inside the app; MLX loads its GPU kernels from here.
+    if [ "$(uname -m)" = arm64 ]; then
+      # Newest one: cargo keeps an mlx-sys build per feature set.
+      metallib="$(find "$rel/build" -path "*mlx-sys*/out/build/lib/mlx.metallib" -print0 2>/dev/null | xargs -0 ls -t 2>/dev/null | head -1 || true)"
+      if [ -z "$metallib" ]; then
+        echo "mlx.metallib not found under $rel/build (did cargo build the mlx-sys crate?)" >&2
+        exit 1
+      fi
+      cp "$metallib" "$app/Contents/Resources/mlx.metallib"
+    fi
     copy_qwentts "$app/Contents/Resources/bin"
     cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

@@ -111,16 +111,29 @@ pub fn user_voices(model_id: &str) -> Vec<Voice> {
         .collect()
 }
 
-/// Whether a backend can ever run on this platform. MLX is Apple silicon only, so
-/// Windows and Linux never offer it (not in the app, not in `models list`).
+const APPLE_SILICON: bool = cfg!(all(target_os = "macos", target_arch = "aarch64"));
+
+/// Whether a backend is offered on this platform. Howard has one engine per platform:
+/// MLX (inside the app) on Apple silicon, GGUF on Windows, Linux and Intel Macs.
 pub fn backend_supported_here(backend: &str) -> bool {
-    backend != "mlx" || cfg!(all(target_os = "macos", target_arch = "aarch64"))
+    match backend {
+        "mlx" => APPLE_SILICON,
+        "gguf" => !APPLE_SILICON,
+        _ => true,
+    }
+}
+
+/// Installed backends this platform can use (an old GGUF download on an Apple
+/// silicon Mac does not count).
+pub fn usable_installed_backends(spec: &ModelSpec) -> Vec<&'static str> {
+    download::installed_backends(spec).into_iter().filter(|b| backend_supported_here(b)).collect()
 }
 
 /// Whether a backend can run in this build on this machine, and why not.
 pub fn backend_available(backend: &str) -> (bool, String) {
     match backend {
         "onnx" => (true, String::new()),
+        "gguf" if APPLE_SILICON => (false, "On this Mac, Howard runs on MLX.".into()),
         "gguf" => {
             let ok = crate::howard::find_server().is_some() || crate::howard::find_binary().is_some();
             (
@@ -133,20 +146,20 @@ pub fn backend_available(backend: &str) -> (bool, String) {
             )
         }
         "mlx" => {
-            if !cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+            if !APPLE_SILICON {
                 (false, "MLX needs a Mac with Apple silicon.".into())
-            } else if crate::howard_mlx::find_server().is_some() {
+            } else if crate::howard_mlx::available() {
                 (true, String::new())
             } else {
-                (false, "The MLX runtime is not installed (scripts/build_mlx_server.sh).".into())
+                (false, "This copy of Sarphat is missing MLX's GPU files (mlx.metallib).".into())
             }
         }
         other => (false, format!("Unknown backend {other}")),
     }
 }
 
-/// gguf for Howard (faster than MLX on Apple silicon, and on every OS), onnx for Nara;
-/// installed backends first; `SARPHAT_BACKEND` overrides.
+/// The backend to use: Howard on MLX on Apple silicon and GGUF elsewhere, onnx for Nara;
+/// installed backends first; `SARPHAT_BACKEND` overrides among those this platform offers.
 pub fn best_backend(spec: &ModelSpec) -> Option<&'static str> {
     if let Ok(forced) = std::env::var("SARPHAT_BACKEND") {
         if let Some(b) = spec.backend_names().find(|b| *b == forced && backend_supported_here(b)) {

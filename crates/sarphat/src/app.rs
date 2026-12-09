@@ -15,7 +15,7 @@ use sarphat_core::models::{self, download, ModelSpec};
 use sarphat_core::text::paragraphs_of;
 use sarphat_core::{BookRecord, Bookmark, EpubBook, Library, Settings};
 use sarphat_tts::audio::{voice_clip, Output, SegmentPlayer};
-use sarphat_tts::engine::{backend_available, backend_supported_here, best_backend};
+use sarphat_tts::engine::{backend_available, best_backend, usable_installed_backends};
 use sarphat_tts::exporter::{self, Exporter, JobStatus, WhilePlaying};
 use sarphat_tts::nara::frontend::EnglishWords;
 use sarphat_tts::reader::{Change, ReaderModel, SegmentState};
@@ -259,9 +259,35 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 }
 
 /// Line-break opportunities (UAX #14 + ICU4X Burmese dictionary), byte offsets.
+/// Breaks right before a grammatical particle (`လုပ်ပြ | သည်။`) are dropped
+/// so the particle stays with the word it belongs to.
 pub fn line_breaks(text: &str) -> Vec<usize> {
     static SEG: std::sync::OnceLock<icu_segmenter::LineSegmenterBorrowed<'static>> = std::sync::OnceLock::new();
-    SEG.get_or_init(|| icu_segmenter::LineSegmenter::new_auto(Default::default())).segment_str(text).collect()
+    let raw: Vec<usize> =
+        SEG.get_or_init(|| icu_segmenter::LineSegmenter::new_auto(Default::default())).segment_str(text).collect();
+    let mut out = Vec::with_capacity(raw.len());
+    for (i, &b) in raw.iter().enumerate() {
+        let next = raw.get(i + 1).copied().unwrap_or(text.len());
+        let after_space = text[..b].ends_with(char::is_whitespace);
+        if b > 0 && b < text.len() && !after_space && is_particle(&text[b..next]) {
+            continue;
+        }
+        out.push(b);
+    }
+    out
+}
+
+/// A Burmese particle/suffix that should never start a line.
+fn is_particle(token: &str) -> bool {
+    const PARTICLES: &[&str] = &[
+        "သည်", "သည့်", "မည်", "မည့်", "၏", "၍", "၌", "၎င်း", "ကို", "က", "မှ", "မှာ", "သို့", "နှင့်", "နဲ့", "ဖြင့်",
+        "နှင့်အတူ", "၌လည်း", "လည်း", "ပါ", "ပါတယ်", "ပါသည်", "ပြီ", "ပြီး", "တယ်", "တဲ့", "ဘူး", "လား", "လဲ", "သလဲ", "သနည်း",
+        "နည်း", "ခဲ့", "ခဲ့သည်", "နေ", "နေသည်", "သော", "ရန်", "အောင်", "တော့", "ပဲ", "ပေ", "ပေါ့", "များ", "တို့", "ကြ",
+        "ကြသည်", "ချင်", "နိုင်", "ရ", "ရသည်", "လိုက်", "ထား", "စေ", "မယ်", "မလား", "ဦး", "ရဲ့", "ကော", "ရော", "ဗျာ", "ခင်ဗျာ",
+        "ရှင့်", "ရှင်", "နော်", "ဟု", "ဟူ၍", "လျှင်", "ရင်", "သဖြင့်", "သောကြောင့်", "ကြောင့်", "သလို", "ကဲ့သို့",
+    ];
+    let core = token.trim_end_matches(|c: char| c.is_whitespace() || "။၊,.!?;:\"'”’»)]…".contains(c));
+    !core.is_empty() && PARTICLES.contains(&core)
 }
 
 /// Code-point range → byte range.
@@ -977,7 +1003,7 @@ impl SarphatApp {
 
     fn ensure_model_ready(&mut self) -> bool {
         let Some(spec) = models::get(&self.settings.model_id) else { return false };
-        if download::installed_backends(spec).is_empty() {
+        if usable_installed_backends(spec).is_empty() {
             self.set_error(tf("%1 isn't downloaded yet — open Voices & Models.", &[spec.display_name]));
             self.open_settings(1);
             return false;
@@ -1173,7 +1199,7 @@ impl SarphatApp {
 
     pub fn backend_for(&self, spec: &ModelSpec) -> &'static str {
         spec.backend_names()
-            .find(|b| *b == self.settings.backend && backend_supported_here(b))
+            .find(|b| *b == self.settings.backend && backend_available(b).0)
             .or_else(|| best_backend(spec))
             .or_else(|| spec.backend_names().next())
             .unwrap_or("onnx")
@@ -1377,9 +1403,14 @@ impl SarphatApp {
             self.reader.stop_all();
             let _ = self.worker.unload().wait_timeout(Duration::from_secs(10));
         }
-        let backend = self.backend_for(spec);
-        if let Err(e) = download::remove(spec, Some(backend), None) {
-            self.set_error(e.to_string());
+        // Every engine's files, including ones this computer no longer uses
+        // (e.g. Howard GGUF from before Howard moved to MLX on Apple silicon).
+        for backend in spec.backend_names() {
+            if download::is_installed(spec, backend, None) || download::backend_dir(spec.id, backend).exists() {
+                if let Err(e) = download::remove(spec, Some(backend), None) {
+                    self.set_error(e.to_string());
+                }
+            }
         }
         if model_id == self.settings.model_id {
             self.select_model(model_id, true);
@@ -1679,5 +1710,31 @@ fn dirs_music() -> PathBuf {
         music
     } else {
         home
+    }
+}
+
+#[cfg(test)]
+mod line_break_tests {
+    use super::line_breaks;
+
+    fn pieces(t: &str) -> Vec<&str> {
+        let mut b = line_breaks(t);
+        b.retain(|&x| x > 0);
+        let mut out = Vec::new();
+        let mut s = 0;
+        for e in b {
+            out.push(&t[s..e]);
+            s = e;
+        }
+        out
+    }
+
+    #[test]
+    fn particles_stay_with_their_word() {
+        let t = "ထိုသူက ဟန်ဆောင်ပန်ဆောင် လဲကျတော့မည့်အမူအရာ လုပ်ပြသည်။";
+        let p = pieces(t);
+        eprintln!("{p:?}");
+        assert!(!p.iter().any(|x| x.starts_with("မည့်")), "{p:?}");
+        assert!(!p.iter().any(|x| x.starts_with("သည်")), "{p:?}");
     }
 }

@@ -273,7 +273,8 @@ impl SarphatApp {
 
     fn settings_models(&mut self, p: &Palette, cx: &mut Context<Self>) -> AnyElement {
         let mut col = div().flex().flex_col().gap(px(16.));
-        for spec in MODELS.iter() {
+        // Only models that can run in this build on this computer.
+        for spec in MODELS.iter().filter(|s| s.backend_names().any(|b| backend_available(b).0)) {
             col = col.child(self.model_card(spec, p, cx));
         }
         col.child(
@@ -306,7 +307,7 @@ impl SarphatApp {
         let bf = spec.backend(backend);
         let installed = download::is_installed(spec, backend, None);
         let have = download::installed_groups(spec, backend);
-        let (available, why) = backend_available(backend);
+        let available = backend_available(backend).0;
         let dl = self.downloads.get(mid).map(|d| (d.fraction, d.text.clone()));
         let downloading = dl.is_some();
         let active = mid == self.settings.model_id;
@@ -375,62 +376,8 @@ impl SarphatApp {
                     .pt(px(14.))
                     .child(spec_chip(t("Languages"), t(spec.languages), p))
                     .child(spec_chip(t("Speed"), speed, p))
-                    .child(spec_chip(t("License"), spec.license, p))
-                    .child(spec_chip(t("Backend"), backend, p)),
+                    .child(spec_chip(t("License"), spec.license, p)),
             );
-        if !available {
-            card = card.child(
-                div()
-                    .pt(px(10.))
-                    .text_size(px(12.))
-                    .text_color(gpui::rgb(0xB7791F))
-                    .child(tf("Not available on this computer: %1", &[&why])),
-            );
-        }
-        // backend choice, when more than one can run here (Howard on Apple silicon: GGUF or MLX)
-        let runnable: Vec<&'static str> = spec.backend_names().filter(|b| backend_available(b).0).collect();
-        if runnable.len() > 1 {
-            let mut chips = div().flex().flex_wrap().gap(px(8.)).pt(px(8.));
-            for b in runnable {
-                let on = b == backend;
-                let got = download::is_installed(spec, b, None);
-                let hover = p.surface;
-                chips = chips.child(
-                    div()
-                        .id(eid(&format!("backend-{mid}"), b))
-                        .flex()
-                        .items_center()
-                        .gap(px(6.))
-                        .h(px(32.))
-                        .px(px(12.))
-                        .rounded(px(16.))
-                        .border_1()
-                        .border_color(if on { p.accent } else { p.border })
-                        .bg(if on { p.accent.opacity(0.10) } else { p.bg })
-                        .when(!on, |d| d.hover(move |s| s.bg(hover)))
-                        .cursor_pointer()
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.settings.backend = b.into();
-                            this.save_settings();
-                            this.chosen.remove(mid); // download choices differ per backend
-                            if this.settings.model_id == mid {
-                                this.select_model(mid, true);
-                            }
-                            cx.notify()
-                        }))
-                        .when(on, |d| d.child(icon("check", 14., p.accent)))
-                        .child(
-                            div()
-                                .text_size(px(13.))
-                                .font_weight(FontWeight::MEDIUM)
-                                .text_color(if on { p.accent } else { p.text })
-                                .child(b.to_uppercase()),
-                        )
-                        .child(muted(if got { t("Installed") } else { t("Not downloaded") }, p)),
-                );
-            }
-            card = card.child(caption(t("Engine"), p).pt(px(18.))).child(chips);
-        }
         // voices / quality chips
         if !groups.is_empty() {
             let mut chips = div().flex().flex_wrap().gap(px(8.)).pt(px(8.));
@@ -691,7 +638,7 @@ impl SarphatApp {
             [(NARA, t("Nara Mini"), t("fast · Burmese only")), (HOWARD, t("Howard"), t("natural · Burmese + English"))]
         {
             let Some(spec) = sarphat_core::models::get(mid) else { continue };
-            let installed = !download::installed_backends(spec).is_empty();
+            let installed = !sarphat_tts::engine::usable_installed_backends(spec).is_empty();
             let dl = self.downloads.get(mid).map(|d| d.fraction);
             let sel = self.settings.model_id == mid;
             let size = spec

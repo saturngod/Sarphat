@@ -27,6 +27,11 @@ default = ["device"]
 # Audio output through cpal (needs ALSA headers on Linux).
 device = ["dep:cpal"]
 
+# Howard on MLX, in-process (Apple silicon only; builds MLX and its Metal shaders).
+[target.'cfg(all(target_os = "macos", target_arch = "aarch64"))'.dependencies]
+mlx-rs = "0.34"
+fancy-regex = "0.14"
+
 [dev-dependencies]
 serde_json.workspace = true
 sha2.workspace = true
