@@ -80,7 +80,7 @@ scripts/build_mlx_server.sh            # optional, Apple silicon: bundles Howard
 packaging/package.sh macos-arm64  # or windows-x64, windows-arm64, linux-x64, linux-arm64
 ```
 
-Output goes to `dist/`. Models are not bundled; they download on first run. [CI](.github/workflows/ci.yml) runs fmt, clippy, the tests and an unsigned package for every platform on each push to master and pull request; download the packages from the run's Artifacts.
+Output goes to `dist/`. Models are not bundled; they download on first run. [CI](.github/workflows/ci.yml) runs only for `v*` tags, or by hand from Actions > CI > Run workflow, which builds unsigned test packages you can download from the run's Artifacts.
 
 ### Releases
 

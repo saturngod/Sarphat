@@ -1,15 +1,12 @@
 name: CI
 
-# One workflow for everything:
-# - push to master, pull requests, manual runs: fmt + clippy, then on every
+# Runs only for v* tags and by hand, so a release (scripts/release.sh) makes one run:
+# - manual runs (Actions > CI > Run workflow): fmt + clippy, then on every
 #   platform (macOS Apple silicon, Windows x64, Linux x64) the tests and an unsigned package (version <x.y.z>-dev.<run>),
 #   uploaded as the run's Artifacts.
 # - a v* tag (scripts/release.sh): the same, plus macOS signing and notarization,
 #   and a GitHub release with every package. Tags with a hyphen (v0.2.0-beta.1)
 #   become pre-releases. The tag must match the version in Cargo.toml.
-#
-# release.sh pushes the "Release x.y.z" commit together with its tag; the master
-# push of that commit is skipped so a release makes one run, not two.
 #
 # Howard GGUF (qwentts.cpp) is built for tags, and for manual runs with
 # "Bundle Howard GGUF" ticked. Without it the app uses Nara Mini.
@@ -28,11 +25,7 @@ name: CI
 
 on:
   push:
-    branches: [master]
     tags: ["v*"]
-    paths-ignore: ["**.md", "spikes/**", ".github/workflows/rust-spikes.yml"]
-  pull_request:
-    paths-ignore: ["**.md", "spikes/**", ".github/workflows/rust-spikes.yml"]
   workflow_dispatch:
     inputs:
       howard:
@@ -55,8 +48,6 @@ env:
 
 jobs:
   lint:
-    # Skip the master push of a release commit: its tag run covers it.
-    if: ${{ !(github.ref == 'refs/heads/master' && startsWith(github.event.head_commit.message, 'Release ')) }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -78,7 +69,6 @@ jobs:
   build:
     name: Build (${{ matrix.name }})
     # Runs alongside lint, so a lint failure does not stop the packages.
-    if: ${{ !(github.ref == 'refs/heads/master' && startsWith(github.event.head_commit.message, 'Release ')) }}
     strategy:
       fail-fast: false
       matrix:
