@@ -4,7 +4,7 @@ name: Rust
 
 on:
   push:
-    branches: [rust-rewrite]
+    branches: [master]
     paths: ["Cargo.toml", "Cargo.lock", "rustfmt.toml", "crates/**", "packaging/**", ".github/workflows/rust.yml", ".github/scripts/**"]
   pull_request:
     paths: ["Cargo.toml", "Cargo.lock", "rustfmt.toml", "crates/**", "packaging/**", ".github/workflows/rust.yml", ".github/scripts/**"]

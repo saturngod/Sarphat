@@ -8,7 +8,7 @@ name: Rust spikes (Phase 0)
 
 on:
   push:
-    branches: [rust-rewrite]
+    branches: [master]
     paths: ["spikes/**", ".github/workflows/rust-spikes.yml"]
   workflow_dispatch:
 

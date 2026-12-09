@@ -1,0 +1,109 @@
+name: Build
+
+# Unsigned Sarphat packages for macOS, Windows and Linux on every push to master,
+# every pull request and on demand. Download them from the run's Artifacts.
+# Signed, notarized builds and the GitHub release come from release.yml (v* tags).
+#
+# Howard GGUF (qwentts.cpp) takes a while to build, so it is only bundled when a
+# run is started by hand with "Bundle Howard GGUF" ticked. Without it the app
+# uses Nara Mini.
+
+on:
+  push:
+    branches: [master]
+    paths-ignore: ["**.md", "spikes/**", ".github/workflows/release.yml", ".github/workflows/rust-spikes.yml"]
+  pull_request:
+    paths-ignore: ["**.md", "spikes/**", ".github/workflows/release.yml", ".github/workflows/rust-spikes.yml"]
+  workflow_dispatch:
+    inputs:
+      howard:
+        description: Bundle Howard GGUF (builds qwentts.cpp)
+        type: boolean
+        default: false
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macos-arm64, os: macos-15, gpu: metal }
+          - { name: windows-x64, os: windows-latest, gpu: cpu }
+          - { name: windows-arm64, os: windows-11-arm, gpu: cpu, qwentts_optional: true }
+          - { name: linux-x64, os: ubuntu-24.04, gpu: cpu }
+          - { name: linux-arm64, os: ubuntu-24.04-arm, gpu: cpu }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Version
+        id: version
+        run: |
+          base="$(sed -nE 's/^version = "([^"]+)"/\1/p' Cargo.toml | head -1)"
+          version="$base-dev.${{ github.run_number }}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "SARPHAT_BUILD=${{ github.run_number }}" >> "$GITHUB_ENV"
+          echo "Building Sarphat $version (${GITHUB_SHA::7}) for ${{ matrix.name }}"
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: .
+          key: ${{ matrix.name }}
+
+      - name: System libraries (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libasound2-dev libdbus-1-dev libxkbcommon-dev libxkbcommon-x11-dev \
+            libwayland-dev libvulkan-dev libx11-xcb-dev libxcb1-dev libfontconfig-dev libfreetype-dev
+
+      - name: Build qwentts.cpp (Howard GGUF)
+        if: github.event_name == 'workflow_dispatch' && inputs.howard
+        continue-on-error: ${{ matrix.qwentts_optional == true }}
+        run: scripts/build_qwentts.sh --gpu ${{ matrix.gpu }}
+
+      - name: Build and package
+        run: .github/scripts/annotate.sh "package ${{ matrix.name }}" packaging/package.sh ${{ matrix.name }} "${{ steps.version.outputs.version }}"
+
+      - name: Smoke test (CLI)
+        run: |
+          case "$RUNNER_OS" in
+            macOS) ./dist/Sarphat.app/Contents/Resources/bin/sarphat models list ;;
+            Windows) ./dist/Sarphat/bin/sarphat.exe models list ;;
+            *) ./dist/Sarphat/bin/sarphat models list ;;
+          esac
+
+      - name: Build DMG (macOS, unsigned)
+        if: runner.os == 'macOS'
+        run: |
+          staging="$RUNNER_TEMP/dmg"
+          rm -rf "$staging" && mkdir -p "$staging"
+          ditto dist/Sarphat.app "$staging/Sarphat.app"
+          ln -s /Applications "$staging/Applications"
+          hdiutil create -volname "Sarphat" -srcfolder "$staging" -fs HFS+ -format UDZO -ov \
+            "dist/Sarphat-${{ steps.version.outputs.version }}-${{ matrix.name }}.dmg"
+
+      # Windows and Linux archives are made by package.sh.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sarphat-${{ steps.version.outputs.version }}-${{ matrix.name }}
+          path: |
+            dist/*.dmg
+            dist/*.zip
+            dist/*.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
