@@ -96,7 +96,7 @@ scripts/release.sh patch      # or minor, major, or an explicit 0.3.0-beta.1
 |---|---|
 | macOS (Apple Silicon) | `Sarphat-<version>-macos-arm64.dmg`, signed and notarized |
 | Windows x64 | `Sarphat-<version>-windows-x64.zip` |
-| Linux x64 | `Sarphat-<version>-linux-x64.tar.gz` |
+| Linux x64 | `Sarphat-<version>-linux-x64.AppImage` (runs anywhere), `.deb` (Debian/Ubuntu), `.tar.gz` (plain folder) |
 
 The version comes from the tag. CI uses the Rust version pinned as `RUST_TOOLCHAIN` in `ci.yml`.
 

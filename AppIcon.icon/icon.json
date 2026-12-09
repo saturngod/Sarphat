@@ -1,8 +1,8 @@
 {
   "fill" : {
     "linear-gradient" : [
-      "display-p3:0.25349,0.48263,0.52124,1.00000",
-      "display-p3:0.19233,0.38448,0.41593,1.00000"
+      "display-p3:0.00000,0.65646,0.77230,1.00000",
+      "display-p3:0.14134,0.28254,0.30565,1.00000"
     ]
   },
   "groups" : [
@@ -10,13 +10,13 @@
       "layers" : [
         {
           "glass" : false,
-          "image-name" : "Vibrant Rainbow Macaw Icon.png",
-          "name" : "Vibrant Rainbow Macaw Icon",
+          "image-name" : "Gemini_Generated_Image_k63v8rk63v8rk63v.png",
+          "name" : "Gemini_Generated_Image_k63v8rk63v8rk63v",
           "position" : {
-            "scale" : 0.85,
+            "scale" : 1,
             "translation-in-points" : [
-              -60,
-              146
+              31,
+              0
             ]
           }
         }

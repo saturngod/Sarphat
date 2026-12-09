@@ -102,7 +102,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y pkg-config libasound2-dev libdbus-1-dev libxkbcommon-dev libxkbcommon-x11-dev \
-            libwayland-dev libvulkan-dev libx11-xcb-dev libxcb1-dev libfontconfig-dev libfreetype-dev
+            libwayland-dev libvulkan-dev libx11-xcb-dev libxcb1-dev libfontconfig-dev libfreetype-dev dpkg-dev file
 
       - name: Test
         run: .github/scripts/annotate.sh "test ${{ matrix.name }}" cargo test --release --locked --workspace --all-targets
@@ -117,15 +117,13 @@ jobs:
           SARPHAT_BUNDLE_ID: ${{ vars.MACOS_BUNDLE_ID }}
         run: .github/scripts/annotate.sh "package ${{ matrix.name }}" packaging/package.sh ${{ matrix.name }} "${{ steps.version.outputs.version }}"
 
-      - name: Smoke test (CLI)
+      - name: Check packages (Linux)
+        if: runner.os == 'Linux'
         run: |
-          case "$RUNNER_OS" in
-            macOS) ./dist/Sarphat.app/Contents/Resources/bin/sarphat models list ;;
-            Windows) ./dist/Sarphat/bin/sarphat.exe models list ;;
-            *) ./dist/Sarphat/bin/sarphat models list ;;
-          esac
-
-      # ---------------------------------------------------------------- macOS
+          deb="$(ls dist/*.deb)"
+          dpkg-deb --info "$deb"
+          dpkg-deb --contents "$deb" | grep './opt/sarphat/Sarphat$' > /dev/null
+          test -x "$(ls dist/*.AppImage)"
 
       - name: Import signing certificate (macOS)
         id: keychain
@@ -239,9 +237,6 @@ jobs:
         run: security delete-keychain "${{ steps.keychain.outputs.keychain }}" || true
 
       # Windows and Linux archives are made by package.sh.
-
-
-      # Windows and Linux archives are made by package.sh.
       - uses: actions/upload-artifact@v4
         with:
           name: sarphat-${{ steps.version.outputs.version }}-${{ matrix.name }}
@@ -249,6 +244,8 @@ jobs:
             dist/*.dmg
             dist/*.zip
             dist/*.tar.gz
+            dist/*.deb
+            dist/*.AppImage
           if-no-files-found: error
           compression-level: 0
           retention-days: 14

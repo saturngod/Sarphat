@@ -6,11 +6,12 @@
 # target-name: macos-arm64 | windows-x64 | windows-arm64 | linux-x64 | linux-arm64
 # Output in dist/:
 #   macOS:   Sarphat.app (and the DMG, built by the release workflow after signing)
-#   Windows: Sarphat-<version>-<target>.zip  (Sarphat.exe, bin/sarphat.exe CLI, qwentts binaries)
-#   Linux:   Sarphat-<version>-<target>.tar.gz (same, plus .desktop file and icon)
-# The GUI and the CLI differ only by case, so the CLI always lives in bin/
-# (macOS and Windows file systems are case-insensitive).
-# The CLI is also shipped on its own: sarphat-cli-<version>-<target>.(zip|tar.gz).
+#   Windows: Sarphat-<version>-<target>.zip  (Sarphat.exe, bin/ qwentts binaries)
+#   Linux:   Sarphat-<version>-<target>.AppImage  (runs anywhere, no install)
+#            Sarphat-<version>-<target>.deb       (Debian/Ubuntu; installs to /opt/sarphat)
+#            Sarphat-<version>-<target>.tar.gz    (plain folder, plus .desktop file and icon)
+# The command line tool (crates/sarphat-cli) is for developers and is not packaged.
+# The AppImage needs appimagetool (downloaded if missing); the .deb needs dpkg-deb.
 # Howard GGUF binaries are taken from ./bin (scripts/build_qwentts.sh) when present
 # (Windows, Linux; not Apple silicon, where Howard runs on MLX).
 # On Apple silicon the app also carries mlx.metallib (MLX's GPU kernels, for Howard on MLX).
@@ -27,7 +28,7 @@ exe=""
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) exe=".exe" ;; esac
 
 cd "$repo"
-cargo build --release --locked -p sarphat -p sarphat-cli
+cargo build --release --locked -p sarphat
 rel="$repo/target/release"
 rm -rf "$dist" && mkdir -p "$dist"
 
@@ -47,7 +48,6 @@ case "$name" in
     app="$dist/Sarphat.app"
     mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources/bin"
     cp "$rel/sarphat" "$app/Contents/MacOS/Sarphat"
-    cp "$rel/sarphat-cli" "$app/Contents/Resources/bin/sarphat"
     cp "$here/icon.icns" "$app/Contents/Resources/icon.icns"
     # Howard on MLX runs inside the app; MLX loads its GPU kernels from here.
     if [ "$(uname -m)" = arm64 ]; then
@@ -87,27 +87,84 @@ case "$name" in
 </dict>
 </plist>
 PLIST
-    (cd "$dist" && mkdir cli && cp "$rel/sarphat-cli" cli/sarphat && tar czf "sarphat-cli-$version-$name.tar.gz" -C cli sarphat && rm -rf cli)
     ;;
   windows-*)
     out="$dist/Sarphat"
     mkdir -p "$out"
     cp "$rel/sarphat.exe" "$out/Sarphat.exe"
     copy_qwentts "$out/bin"
-    cp "$rel/sarphat-cli.exe" "$out/bin/sarphat.exe"
-    (cd "$dist" && 7z a -tzip "Sarphat-$version-$name.zip" Sarphat > /dev/null \
-      && 7z a -tzip "sarphat-cli-$version-$name.zip" ./Sarphat/bin/sarphat.exe > /dev/null)
+    (cd "$dist" && 7z a -tzip "Sarphat-$version-$name.zip" Sarphat > /dev/null)
     ;;
   linux-*)
+    case "$name" in
+      linux-x64) deb_arch=amd64; ai_arch=x86_64 ;;
+      linux-arm64) deb_arch=arm64; ai_arch=aarch64 ;;
+      *) echo "unknown Linux target $name" >&2; exit 2 ;;
+    esac
     out="$dist/Sarphat"
     mkdir -p "$out"
     cp "$rel/sarphat" "$out/Sarphat"
     cp "$here/sarphat.desktop" "$out/sarphat.desktop"
     cp "$here/icon.png" "$out/sarphat.png"
     copy_qwentts "$out/bin"
-    cp "$rel/sarphat-cli" "$out/bin/sarphat"
-    (cd "$dist" && tar czf "Sarphat-$version-$name.tar.gz" Sarphat \
-      && tar czf "sarphat-cli-$version-$name.tar.gz" -C Sarphat/bin sarphat)
+    (cd "$dist" && tar czf "Sarphat-$version-$name.tar.gz" Sarphat)
+
+    # .deb: the app folder in /opt/sarphat, a menu entry and an icon.
+    # (current_exe() follows the /usr/bin link, so bin/ is still found next to the app.)
+    pkg="$dist/deb"
+    mkdir -p "$pkg/DEBIAN" "$pkg/opt" "$pkg/usr/bin" \
+      "$pkg/usr/share/applications" "$pkg/usr/share/icons/hicolor/512x512/apps"
+    cp -a "$out" "$pkg/opt/sarphat"
+    rm -f "$pkg/opt/sarphat/sarphat.desktop" "$pkg/opt/sarphat/sarphat.png"
+    ln -s /opt/sarphat/Sarphat "$pkg/usr/bin/sarphat"
+    sed 's|^Exec=.*|Exec=/opt/sarphat/Sarphat %F|' "$here/sarphat.desktop" > "$pkg/usr/share/applications/sarphat.desktop"
+    cp "$here/icon.png" "$pkg/usr/share/icons/hicolor/512x512/apps/sarphat.png"
+    # Shared libraries the binaries link to, plus the ones GPUI and audio open at run time.
+    shlibs=""
+    if command -v dpkg-shlibdeps > /dev/null; then
+      tmp="$(mktemp -d)"
+      mkdir -p "$tmp/debian" && printf 'Source: sarphat\n' > "$tmp/debian/control"
+      bins=$(find "$pkg/opt/sarphat" -type f \( -name Sarphat -o -path '*/bin/*' \) -exec sh -c 'file -b "$1" | grep -q ELF' _ {} \; -print)
+      shlibs="$(cd "$tmp" && dpkg-shlibdeps -O --ignore-missing-info -l"$pkg/opt/sarphat/bin" $bins 2>/dev/null | sed -n 's/^shlibs:Depends=//p' || true)"
+      rm -rf "$tmp"
+    fi
+    depends="libvulkan1, libxkbcommon-x11-0, libwayland-client0, libwayland-cursor0, libegl1${shlibs:+, $shlibs}"
+    size="$(du -sk "$pkg" | cut -f1)"
+    cat > "$pkg/DEBIAN/control" <<CONTROL
+Package: sarphat
+Version: $version
+Architecture: $deb_arch
+Maintainer: Sarphat <https://github.com/saturngod/Sarphat>
+Installed-Size: $size
+Depends: $depends
+Section: sound
+Priority: optional
+Homepage: https://github.com/saturngod/Sarphat
+Description: Read Burmese EPUB books aloud
+ Sarphat reads Burmese EPUB books aloud and exports MP3 audiobooks.
+CONTROL
+    dpkg-deb --root-owner-group --build "$pkg" "$dist/Sarphat-$version-$name.deb"
+    rm -rf "$pkg"
+
+    # AppImage: one file that runs on most distributions without installing.
+    appdir="$dist/Sarphat.AppDir"
+    cp -a "$out" "$appdir"
+    cat > "$appdir/AppRun" <<'APPRUN'
+#!/bin/sh
+here="$(dirname "$(readlink -f "$0")")"
+exec "$here/Sarphat" "$@"
+APPRUN
+    chmod +x "$appdir/AppRun"
+    ln -s sarphat.png "$appdir/.DirIcon"
+    tool="${APPIMAGETOOL:-$(command -v appimagetool || true)}"
+    if [ -z "$tool" ]; then
+      tool="$dist/.appimagetool"
+      curl -fsSL -o "$tool" "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-$(uname -m).AppImage"
+      chmod +x "$tool"
+    fi
+    # No FUSE on CI runners: let appimagetool unpack itself.
+    APPIMAGE_EXTRACT_AND_RUN=1 ARCH="$ai_arch" "$tool" --no-appstream "$appdir" "$dist/Sarphat-$version-$name.AppImage"
+    rm -rf "$appdir" "$dist/.appimagetool"
     ;;
   *) echo "unknown target $name" >&2; exit 2 ;;
 esac
