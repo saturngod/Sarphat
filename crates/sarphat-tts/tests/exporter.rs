@@ -100,18 +100,24 @@ fn export_cancel_keeps_cache_for_resume() {
     let exp = Exporter::new(s.lib.clone(), s.worker.clone());
     let job =
         exp.enqueue(&s.rec.id, &[0], s.out.path(), "nara-mini-v1", &voice(), Output::PerChapter, 64, 0.5).unwrap();
-    std::thread::sleep(Duration::from_millis(120));
+    // Wait (not a fixed sleep: worker start-up is slow on Windows CI) until the
+    // second segment has started, i.e. the first one is synthesized and cached.
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while s.eng.calls().len() < 2 && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(5));
+    }
     exp.cancel(None);
     exp.wait(Some(Duration::from_secs(5)));
     assert_eq!(snapshot(&job).status, JobStatus::Cancelled);
-    let done_before = s.eng.calls().len();
+    let before = s.eng.calls();
+    assert!(before.len() >= 2, "first segment never finished before cancel");
     s.eng.set_delay(0);
     let job2 =
         exp.enqueue(&s.rec.id, &[0], s.out.path(), "nara-mini-v1", &voice(), Output::PerChapter, 64, 0.5).unwrap();
     assert!(exp.wait(Some(Duration::from_secs(10))));
     assert_eq!(snapshot(&job2).status, JobStatus::Done);
-    let total = s.eng.calls().len();
-    assert!(done_before > 0 && total - done_before < total, "cached segments not regenerated");
+    let resumed = &s.eng.calls()[before.len()..];
+    assert!(!resumed.is_empty() && !resumed.contains(&before[0]), "cached segments not regenerated");
 }
 
 #[test]
