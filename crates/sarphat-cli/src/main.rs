@@ -236,7 +236,10 @@ fn cmd_models(
         .or_else(|| spec.backend_names().next())
         .unwrap();
     if !backend_supported_here(backend) {
-        return Err(anyhow!("{} {backend} does not run on this computer (MLX needs a Mac with Apple silicon).", spec.display_name));
+        return Err(anyhow!(
+            "{} {backend} does not run on this computer (MLX needs a Mac with Apple silicon).",
+            spec.display_name
+        ));
     }
     let bf = spec.backend(backend).unwrap();
     let groups: Option<Vec<String>> = if let Some(v) = voices {

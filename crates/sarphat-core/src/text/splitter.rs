@@ -319,16 +319,14 @@ pub fn split_spans(text: &str, opts: SplitOptions) -> Vec<(usize, usize)> {
                 || t[start - 1] == '၊'
                 || t[start - 1] == '။'
                 || words.contains(&start)
-        })
-            && !inside_phrase_particle(&t, pos, |end| {
-                end == n
-                    || is_space(t[end])
-                    || is_punct(t[end])
-                    || t[end] == '၊'
-                    || t[end] == '။'
-                    || (!syllables_only && words.contains(&end))
-            })
-            && (!spaced || is_space(t[pos]) || (pos > 0 && is_space(t[pos - 1])))
+        }) && !inside_phrase_particle(&t, pos, |end| {
+            end == n
+                || is_space(t[end])
+                || is_punct(t[end])
+                || t[end] == '၊'
+                || t[end] == '။'
+                || (!syllables_only && words.contains(&end))
+        }) && (!spaced || is_space(t[pos]) || (pos > 0 && is_space(t[pos - 1])))
         {
             phrase_ends.insert(pos);
         }

@@ -267,7 +267,11 @@ impl ResidentServer {
                     .map(|b| b.chunks_exact(4).map(|c| f32::from_le_bytes(c.try_into().unwrap())).collect())
                     .map_err(|e| EngineError::failed(format!("{} output: {e}", self.label))),
                 "CANCELLED" => Err(EngineError::Cancelled),
-                _ => Err(EngineError::failed(format!("{} failed: {}", self.label, parts.get(2).unwrap_or(&line.as_str())))),
+                _ => Err(EngineError::failed(format!(
+                    "{} failed: {}",
+                    self.label,
+                    parts.get(2).unwrap_or(&line.as_str())
+                ))),
             });
         }
     }

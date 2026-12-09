@@ -80,11 +80,11 @@ scripts/build_mlx_server.sh            # optional, Apple silicon: bundles Howard
 packaging/package.sh macos-arm64  # or windows-x64, windows-arm64, linux-x64, linux-arm64
 ```
 
-Output goes to `dist/`. Models are not bundled; they download on first run. [CI](.github/workflows/rust.yml) runs fmt, clippy and the tests on every release target.
+Output goes to `dist/`. Models are not bundled; they download on first run. [CI](.github/workflows/ci.yml) runs fmt, clippy, the tests and an unsigned package for every platform on each push to master and pull request; download the packages from the run's Artifacts.
 
 ### Releases
 
-Pushing a `v*` tag runs [the release workflow](.github/workflows/release.yml), which builds every platform and publishes a GitHub release with the files below. A tag with a hyphen (`v0.2.0-beta.1`) becomes a pre-release.
+Pushing a `v*` tag runs [the same workflow](.github/workflows/ci.yml), which also signs and notarizes the macOS build and publishes a GitHub release with the files below. A tag with a hyphen (`v0.2.0-beta.1`) becomes a pre-release.
 
 [`scripts/release.sh`](scripts/release.sh) bumps the version in `Cargo.toml` (and `Cargo.lock`), commits, tags `v<version>` and pushes. The build number (the macOS `CFBundleVersion`) is the release workflow run number.
 

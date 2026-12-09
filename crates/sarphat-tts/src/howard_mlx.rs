@@ -69,7 +69,9 @@ impl HowardMlxEngine {
             self.server_bin = find_server();
         }
         if self.server_bin.is_none() {
-            return Err(EngineError::failed("The MLX runtime for Howard is not installed (scripts/build_mlx_server.sh)."));
+            return Err(EngineError::failed(
+                "The MLX runtime for Howard is not installed (scripts/build_mlx_server.sh).",
+            ));
         }
         let cmd = self.server_command();
         if let Some(mut s) = self.server.take() {

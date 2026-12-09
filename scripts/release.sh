@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Bump Sarphat's version, commit, tag v<version> and push the tag,
-# which starts .github/workflows/release.yml.
+# which starts the release build in .github/workflows/ci.yml.
 #
 #   scripts/release.sh patch            # 0.1.0 -> 0.1.1
 #   scripts/release.sh minor            # 0.1.0 -> 0.2.0
@@ -110,7 +110,7 @@ if [ "$push" = 1 ]; then
   git push "$REMOTE" "$branch"
   git push "$REMOTE" "$tag"
   url="$(git remote get-url "$REMOTE" | sed -E 's#^git@([^:]+):#https://\1/#; s#\.git$##')"
-  echo "Pushed. Release build: $url/actions/workflows/release.yml"
+  echo "Pushed. Release build: $url/actions/workflows/ci.yml"
 else
   echo "Not pushed. When ready:"
   echo "  git push $REMOTE $branch && git push $REMOTE $tag"

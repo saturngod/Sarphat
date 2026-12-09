@@ -1,14 +1,21 @@
-name: Release
+name: CI
 
-# Builds Sarphat for every platform and publishes a GitHub release, only when a
-# version tag is pushed:
+# One workflow for everything:
+# - push to master, pull requests, manual runs: fmt + clippy, then on every
+#   platform the tests and an unsigned package (version <x.y.z>-dev.<run>),
+#   uploaded as the run's Artifacts.
+# - a v* tag (scripts/release.sh): the same, plus macOS signing and notarization,
+#   and a GitHub release with every package. Tags with a hyphen (v0.2.0-beta.1)
+#   become pre-releases. The tag must match the version in Cargo.toml.
 #
-#   git tag v0.2.0 && git push origin v0.2.0
+# release.sh pushes the "Release x.y.z" commit together with its tag; the master
+# push of that commit is skipped so a release makes one run, not two.
 #
-# Tags with a hyphen (v0.2.0-beta.1) become pre-releases.
+# Howard GGUF (qwentts.cpp) is built for tags, and for manual runs with
+# "Bundle Howard GGUF" ticked. Without it the app uses Nara Mini.
 #
 # macOS signing and notarization use these repository secrets (Settings > Secrets
-# and variables > Actions). Without MACOS_CERTIFICATE_P12 the DMG is built unsigned.
+# and variables > Actions). Without MACOS_CERTIFICATE_P12 the DMG is unsigned.
 #   MACOS_CERTIFICATE_P12          base64 of the "Developer ID Application" .p12
 #   MACOS_CERTIFICATE_PASSWORD     password of that .p12
 #   MACOS_SIGNING_IDENTITY         optional, e.g. "Developer ID Application: Name (TEAMID)"
@@ -21,18 +28,52 @@ name: Release
 
 on:
   push:
+    branches: [master]
     tags: ["v*"]
+    paths-ignore: ["**.md", "spikes/**", ".github/workflows/rust-spikes.yml"]
+  pull_request:
+    paths-ignore: ["**.md", "spikes/**", ".github/workflows/rust-spikes.yml"]
+  workflow_dispatch:
+    inputs:
+      howard:
+        description: Bundle Howard GGUF (builds qwentts.cpp)
+        type: boolean
+        default: false
 
 concurrency:
-  group: release-${{ github.ref }}
-  cancel-in-progress: false
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 permissions:
   contents: read
 
+env:
+  IS_RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') }}
+
 jobs:
+  lint:
+    # Skip the master push of a release commit: its tag run covers it.
+    if: ${{ !(github.ref == 'refs/heads/master' && startsWith(github.event.head_commit.message, 'Release ')) }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: System libraries (Linux)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libasound2-dev libdbus-1-dev libxkbcommon-dev libxkbcommon-x11-dev \
+            libwayland-dev libvulkan-dev libx11-xcb-dev libxcb1-dev libfontconfig-dev libfreetype-dev
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: lint
+      - run: cargo fmt --all --check
+      - run: .github/scripts/annotate.sh clippy cargo clippy --workspace --all-targets -- -D warnings
+
   build:
     name: Build (${{ matrix.name }})
+    needs: lint
     strategy:
       fail-fast: false
       matrix:
@@ -56,29 +97,34 @@ jobs:
             os: ubuntu-24.04-arm
             gpu: cpu
     runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Version from tag
-        id: version
+    defaults:
+      run:
         shell: bash
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Version
+        id: version
         run: |
-          version="${GITHUB_REF_NAME#v}"
           code_version="$(sed -nE 's/^version = "([^"]+)"/\1/p' Cargo.toml | head -1)"
-          if [ "$version" != "$code_version" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match version $code_version in Cargo.toml"
-            exit 1
+          if [ "$IS_RELEASE" = true ]; then
+            version="${GITHUB_REF_NAME#v}"
+            if [ "$version" != "$code_version" ]; then
+              echo "::error::Tag $GITHUB_REF_NAME does not match version $code_version in Cargo.toml"
+              exit 1
+            fi
+          else
+            version="$code_version-dev.${{ github.run_number }}"
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "SARPHAT_VERSION=$version" >> "$GITHUB_ENV"
           echo "SARPHAT_BUILD=${{ github.run_number }}" >> "$GITHUB_ENV"
-          echo "Building Sarphat $version for ${{ matrix.name }}"
+          echo "Building Sarphat $version (${GITHUB_SHA::7}) for ${{ matrix.name }}"
 
       - uses: dtolnay/rust-toolchain@stable
 
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: .
+          key: ${{ matrix.name }}
 
       - name: System libraries (Linux)
         if: runner.os == 'Linux'
@@ -87,33 +133,32 @@ jobs:
           sudo apt-get install -y pkg-config libasound2-dev libdbus-1-dev libxkbcommon-dev libxkbcommon-x11-dev \
             libwayland-dev libvulkan-dev libx11-xcb-dev libxcb1-dev libfontconfig-dev libfreetype-dev
 
+      - name: Test
+        run: .github/scripts/annotate.sh "test ${{ matrix.name }}" cargo test --release --locked --workspace --all-targets
+
       - name: Build qwentts.cpp (Howard GGUF)
+        if: env.IS_RELEASE == 'true' || (github.event_name == 'workflow_dispatch' && inputs.howard)
         continue-on-error: ${{ matrix.qwentts_optional == true }}
-        shell: bash
         run: scripts/build_qwentts.sh --gpu ${{ matrix.gpu }}
 
       - name: Build and package
-        shell: bash
         env:
           SARPHAT_BUNDLE_ID: ${{ vars.MACOS_BUNDLE_ID }}
-        run: packaging/package.sh ${{ matrix.name }} "${{ steps.version.outputs.version }}"
+        run: .github/scripts/annotate.sh "package ${{ matrix.name }}" packaging/package.sh ${{ matrix.name }} "${{ steps.version.outputs.version }}"
 
       - name: Smoke test (CLI)
-        shell: bash
         run: |
-          if [ "$RUNNER_OS" = "macOS" ]; then
-            ./dist/Sarphat.app/Contents/Resources/bin/sarphat models list
-          elif [ "$RUNNER_OS" = "Windows" ]; then
-            ./dist/Sarphat/bin/sarphat.exe models list
-          else
-            ./dist/Sarphat/bin/sarphat models list
-          fi
+          case "$RUNNER_OS" in
+            macOS) ./dist/Sarphat.app/Contents/Resources/bin/sarphat models list ;;
+            Windows) ./dist/Sarphat/bin/sarphat.exe models list ;;
+            *) ./dist/Sarphat/bin/sarphat models list ;;
+          esac
 
       # ---------------------------------------------------------------- macOS
 
       - name: Import signing certificate (macOS)
         id: keychain
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' && env.IS_RELEASE == 'true'
         shell: bash
         env:
           MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
@@ -224,18 +269,22 @@ jobs:
 
       # Windows and Linux archives are made by package.sh.
 
+
+      # Windows and Linux archives are made by package.sh.
       - uses: actions/upload-artifact@v4
         with:
-          name: sarphat-${{ matrix.name }}
+          name: sarphat-${{ steps.version.outputs.version }}-${{ matrix.name }}
           path: |
             dist/*.dmg
             dist/*.zip
             dist/*.tar.gz
           if-no-files-found: error
           compression-level: 0
+          retention-days: 14
 
   release:
     name: Publish release
+    if: startsWith(github.ref, 'refs/tags/v')
     needs: build
     runs-on: ubuntu-latest
     permissions:

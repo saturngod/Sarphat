@@ -1019,14 +1019,13 @@ impl SarphatApp {
             .when(recording, |d| d.border_2())
             .when(!recording, |d| d.border_1());
         for line in passage.lines() {
-            passage_box = passage_box
-                .child(
-                    div()
-                        .text_size(px(18.))
-                        .line_height(px(32.))
-                        .when(!english, |d| d.font_family("Noto Sans Myanmar"))
-                        .child(line),
-                );
+            passage_box = passage_box.child(
+                div()
+                    .text_size(px(18.))
+                    .line_height(px(32.))
+                    .when(!english, |d| d.font_family("Noto Sans Myanmar"))
+                    .child(line),
+            );
         }
 
         let meter = div()
@@ -1313,12 +1312,7 @@ impl SarphatApp {
                                     .child(div().w(px(16.)).h_full().rounded_l(px(16.)).bg(left))
                                     .child(div().w(px(16.)).h_full().rounded_r(px(16.)).bg(right))
                                     .child(
-                                        div()
-                                            .absolute()
-                                            .inset_0()
-                                            .rounded_full()
-                                            .border_1()
-                                            .border_color(swatch_edge),
+                                        div().absolute().inset_0().rounded_full().border_1().border_color(swatch_edge),
                                     ),
                             ),
                     )
