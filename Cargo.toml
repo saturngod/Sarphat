@@ -6,7 +6,7 @@ default-members = ["crates/sarphat"]
 exclude = ["spikes"]
 
 [workspace.package]
-version = "0.3.6"
+version = "0.3.7"
 edition = "2021"
 license = "Apache-2.0"
 publish = false
