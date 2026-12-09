@@ -95,9 +95,10 @@ fi
 # ---- write
 # The [workspace.package] version (the first top-level `version =`).
 perl -pi -e 'if (!$done && /^version = "/) { s/^version = ".*"/version = "'"$new"'"/; $done = 1 }' "$MANIFEST"
-# The workspace crates in the lock file: `name = "sarphat-*"` followed by its version line.
-perl -0pi -e 's/(\nname = "sarphat-[a-z]+"\nversion = ")[^"]*(")/${1}'"$new"'${2}/g' "$LOCK"
+# The workspace crates in the lock file: `name = "sarphat"` or `"sarphat-*"` followed by its version line.
+perl -0pi -e 's/(\nname = "sarphat(-[a-z]+)?"\nversion = ")[^"]*(")/${1}'"$new"'${2}/g' "$LOCK"
 grep -q "^version = \"$new\"" "$MANIFEST" || die "failed to update $MANIFEST"
+cargo metadata --locked --offline --format-version 1 > /dev/null || die "$LOCK does not match $MANIFEST (CI builds with --locked)"
 
 files=("$MANIFEST" "$LOCK")
 git add -- "${files[@]}"
