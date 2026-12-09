@@ -96,9 +96,12 @@ fi
 # The [workspace.package] version (the first top-level `version =`).
 perl -pi -e 'if (!$done && /^version = "/) { s/^version = ".*"/version = "'"$new"'"/; $done = 1 }' "$MANIFEST"
 # The workspace crates in the lock file: `name = "sarphat"` or `"sarphat-*"` followed by its version line.
-perl -0pi -e 's/(\nname = "sarphat(-[a-z]+)?"\nversion = ")[^"]*(")/${1}'"$new"'${2}/g' "$LOCK"
+perl -0pi -e 's/(\nname = "sarphat(?:-[a-z]+)?"\nversion = ")[^"]*(")/${1}'"$new"'${2}/g' "$LOCK"
 grep -q "^version = \"$new\"" "$MANIFEST" || die "failed to update $MANIFEST"
-cargo metadata --locked --offline --format-version 1 > /dev/null || die "$LOCK does not match $MANIFEST (CI builds with --locked)"
+# Every workspace crate in the lock must now carry the new version (CI builds with --locked).
+want="$(grep -c "^name = \"sarphat\(-[a-z]*\)\{0,1\}\"$" "$LOCK")"
+got="$(grep -A1 "^name = \"sarphat\(-[a-z]*\)\{0,1\}\"$" "$LOCK" | grep -c "^version = \"$new\"$")"
+[ "$want" -gt 0 ] && [ "$got" = "$want" ] || die "$LOCK: $got of $want sarphat crates at $new"
 
 files=("$MANIFEST" "$LOCK")
 git add -- "${files[@]}"
