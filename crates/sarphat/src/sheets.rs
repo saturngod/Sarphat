@@ -1325,13 +1325,13 @@ impl SarphatApp {
     // ================================================================
 
     fn export_dialog(&mut self, p: &Palette, cx: &mut Context<Self>) -> AnyElement {
-        let titles = self.record().map(|r| r.chapter_titles).unwrap_or_default();
+        let titles = self.export_record().map(|r| r.chapter_titles).unwrap_or_default();
         let n = titles.len();
         let scope = self.export_form.scope;
         // Keep the range in step with the scope.
         match scope {
             "chapter" => {
-                self.export_form.from = self.chapter.min(n.saturating_sub(1));
+                self.export_form.from = self.export_form.chapter.min(n.saturating_sub(1));
                 self.export_form.to = self.export_form.from;
             }
             "book" => {
@@ -1473,7 +1473,7 @@ impl SarphatApp {
                             .on_click(cx.listener(|this, _, _, cx| this.choose_export_folder(cx))),
                     ),
             );
-        let estimate = self.book_id.as_ref().and_then(|bid| {
+        let estimate = Some(&self.export_form.book).filter(|b| !b.is_empty()).and_then(|bid| {
             let lib = self.library.lock().ok()?;
             let (a, b) =
                 (self.export_form.from.min(self.export_form.to), self.export_form.from.max(self.export_form.to));

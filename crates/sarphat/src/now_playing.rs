@@ -218,7 +218,8 @@ impl SarphatApp {
                             .truncate()
                             .child(title.clone()),
                     ),
-            );
+            )
+            .children(self.window_buttons(p, cx));
 
         // ---- left: cover and book ----
         let book = div()

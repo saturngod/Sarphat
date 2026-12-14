@@ -14,6 +14,9 @@ impl Render for SarphatApp {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = self.palette();
         self.fullscreen = window.is_fullscreen();
+        self.client_decorations =
+            cfg!(target_os = "linux") && matches!(window.window_decorations(), gpui::Decorations::Client { .. });
+        self.maximized = window.is_maximized();
         if !self.focus.contains_focused(window, cx) && window.focused(cx).is_none() {
             window.focus(&self.focus);
         }
@@ -89,7 +92,7 @@ impl Render for SarphatApp {
                     return;
                 }
                 if this.sheet.take().is_none() && this.page == Page::Reader {
-                    this.close_book(cx);
+                    this.back_to_library(cx);
                 }
                 window.focus(&this.focus);
                 cx.notify()
@@ -134,6 +137,38 @@ impl SarphatApp {
     // ================================================================
     // Library
     // ================================================================
+
+    /// Minimise / maximise / close, for when the system draws no title bar
+    /// (Linux with client-side decorations). Sits at the right end of a top bar.
+    pub(crate) fn window_buttons(&self, p: &Palette, cx: &mut Context<Self>) -> Option<gpui::Div> {
+        if !self.client_decorations {
+            return None;
+        }
+        let danger = gpui::rgb(0xE5_48_4D);
+        let button = |id: &'static str, name: &str| {
+            icon_button(id, name, p, 14.)
+                // Keep a click on a button from starting a window drag.
+                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+        };
+        Some(
+            div()
+                .flex()
+                .flex_none()
+                .items_center()
+                .gap(px(2.))
+                .ml(px(8.))
+                .child(button("win-min", "minus").on_click(|_, window, _| window.minimize_window()))
+                .child(
+                    button("win-max", if self.maximized { "copy" } else { "square" })
+                        .on_click(|_, window, _| window.zoom_window()),
+                )
+                .child(
+                    button("win-close", "x")
+                        .hover(move |s| s.bg(danger))
+                        .on_click(cx.listener(|this, _, window, _| this.close_window(window))),
+                ),
+        )
+    }
 
     fn render_library(&mut self, p: &Palette, cx: &mut Context<Self>) -> impl IntoElement {
         let books = self.books();
@@ -199,7 +234,8 @@ impl SarphatApp {
             .child(
                 pill("lib-add", t("Add books"), Some("plus"), Btn::Primary, false, p)
                     .on_click(cx.listener(|this, _, _, cx| this.import_dialog(cx))),
-            );
+            )
+            .children(self.window_buttons(p, cx));
 
         // ---- filters ----
         let mut filters = div().flex().flex_none().gap(px(6.)).px(px(24.)).pt(px(4.)).pb(px(16.));
@@ -489,7 +525,7 @@ impl SarphatApp {
             .child(toolbar)
             .child(filters)
             .child(div().id("library-scroll").flex_1().min_h_0().overflow_y_scroll().child(body))
-            .when(self.book_id.is_some() && (self.player.is_active() || self.reader.is_generating()), |d| {
+            .when(self.book_id.is_some() && self.audio_active(), |d| {
                 d.child(self.render_player(p, cx))
             })
     }
@@ -553,7 +589,7 @@ impl SarphatApp {
                 side(div())
                     .child(
                         icon_button("back", "arrow-left", p, 16.)
-                            .on_click(cx.listener(|this, _, _, cx| this.close_book(cx))),
+                            .on_click(cx.listener(|this, _, _, cx| this.back_to_library(cx))),
                     )
                     .child(icon_button("contents", "list", p, 16.).on_click(cx.listener(|this, _, _, cx| {
                         this.sheet = if this.sheet == Some(Sheet::Contents) { None } else { Some(Sheet::Contents) };
@@ -602,7 +638,8 @@ impl SarphatApp {
                         icon_button("bookmark", "bookmark-plus", p, 16.)
                             .on_click(cx.listener(|this, _, _, cx| this.add_bookmark(cx))),
                     ),
-            );
+            )
+            .children(self.window_buttons(p, cx));
         div()
             .size_full()
             .flex()
@@ -1225,8 +1262,7 @@ impl SarphatApp {
                     .child(menu_item("bm-export", t("Export…"), false, false, p).on_click(cx.listener(
                         move |this, _, _, cx| {
                             this.menu = None;
-                            this.open_book(&b, false, cx);
-                            this.open_export();
+                            this.open_export_for(&b);
                             cx.notify()
                         },
                     )))

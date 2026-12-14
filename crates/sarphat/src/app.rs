@@ -170,6 +170,11 @@ pub struct ExportForm {
     pub from: usize,
     pub to: usize,
     pub folder: PathBuf,
+    /// The book to export: not necessarily the one open in the reader, so
+    /// exporting from the library never interrupts what is playing.
+    pub book: String,
+    /// That book's current chapter (the "This chapter" scope).
+    pub chapter: usize,
 }
 
 pub struct SarphatApp {
@@ -242,6 +247,10 @@ pub struct SarphatApp {
     pub np_width: f32,
     /// The window is full screen (no traffic lights to make room for).
     pub fullscreen: bool,
+    /// We draw the window buttons ourselves (Linux without server-side
+    /// decorations, e.g. GNOME on Wayland).
+    pub client_decorations: bool,
+    pub maximized: bool,
     pub open_select: Option<&'static str>,
     pub dragging: Option<&'static str>,
     pub while_playing: Arc<Mutex<String>>,
@@ -280,11 +289,80 @@ pub fn line_breaks(text: &str) -> Vec<usize> {
 /// A Burmese particle/suffix that should never start a line.
 fn is_particle(token: &str) -> bool {
     const PARTICLES: &[&str] = &[
-        "သည်", "သည့်", "မည်", "မည့်", "၏", "၍", "၌", "၎င်း", "ကို", "က", "မှ", "မှာ", "သို့", "နှင့်", "နဲ့", "ဖြင့်",
-        "နှင့်အတူ", "၌လည်း", "လည်း", "ပါ", "ပါတယ်", "ပါသည်", "ပြီ", "ပြီး", "တယ်", "တဲ့", "ဘူး", "လား", "လဲ", "သလဲ", "သနည်း",
-        "နည်း", "ခဲ့", "ခဲ့သည်", "နေ", "နေသည်", "သော", "ရန်", "အောင်", "တော့", "ပဲ", "ပေ", "ပေါ့", "များ", "တို့", "ကြ",
-        "ကြသည်", "ချင်", "နိုင်", "ရ", "ရသည်", "လိုက်", "ထား", "စေ", "မယ်", "မလား", "ဦး", "ရဲ့", "ကော", "ရော", "ဗျာ", "ခင်ဗျာ",
-        "ရှင့်", "ရှင်", "နော်", "ဟု", "ဟူ၍", "လျှင်", "ရင်", "သဖြင့်", "သောကြောင့်", "ကြောင့်", "သလို", "ကဲ့သို့",
+        "သည်",
+        "သည့်",
+        "မည်",
+        "မည့်",
+        "၏",
+        "၍",
+        "၌",
+        "၎င်း",
+        "ကို",
+        "က",
+        "မှ",
+        "မှာ",
+        "သို့",
+        "နှင့်",
+        "နဲ့",
+        "ဖြင့်",
+        "နှင့်အတူ",
+        "၌လည်း",
+        "လည်း",
+        "ပါ",
+        "ပါတယ်",
+        "ပါသည်",
+        "ပြီ",
+        "ပြီး",
+        "တယ်",
+        "တဲ့",
+        "ဘူး",
+        "လား",
+        "လဲ",
+        "သလဲ",
+        "သနည်း",
+        "နည်း",
+        "ခဲ့",
+        "ခဲ့သည်",
+        "နေ",
+        "နေသည်",
+        "သော",
+        "ရန်",
+        "အောင်",
+        "တော့",
+        "ပဲ",
+        "ပေ",
+        "ပေါ့",
+        "များ",
+        "တို့",
+        "ကြ",
+        "ကြသည်",
+        "ချင်",
+        "နိုင်",
+        "ရ",
+        "ရသည်",
+        "လိုက်",
+        "ထား",
+        "စေ",
+        "မယ်",
+        "မလား",
+        "ဦး",
+        "ရဲ့",
+        "ကော",
+        "ရော",
+        "ဗျာ",
+        "ခင်ဗျာ",
+        "ရှင့်",
+        "ရှင်",
+        "နော်",
+        "ဟု",
+        "ဟူ၍",
+        "လျှင်",
+        "ရင်",
+        "သဖြင့်",
+        "သောကြောင့်",
+        "ကြောင့်",
+        "သလို",
+        "ကဲ့သို့",
     ];
     let core = token.trim_end_matches(|c: char| c.is_whitespace() || "။၊,.!?;:\"'”’»)]…".contains(c));
     !core.is_empty() && PARTICLES.contains(&core)
@@ -334,7 +412,10 @@ impl SarphatApp {
         let exporter = Exporter::with_reader(
             library.clone(),
             worker.clone(),
-            Box::new(move || r1.is_playing() || r1.is_generating()),
+            // Only audible playback holds export back. The reader's background generation
+            // already outranks export in the worker queue; counting it here stalled export
+            // for the whole chapter (or forever, after a pause) on slower Macs.
+            Box::new(move || r1.is_playing()),
             Box::new(move || if *lock(&wp) == "slow" { WhilePlaying::Slow } else { WhilePlaying::Pause }),
             Some(Box::new(move |book: &str, chapter: usize, model: &str, voice: &str| {
                 let same = r2.document_id().as_deref() == Some(&format!("{book}#{chapter}"))
@@ -432,12 +513,21 @@ impl SarphatApp {
             np_key: (String::new(), usize::MAX, 0),
             np_width: 600.,
             fullscreen: false,
+            client_decorations: false,
+            maximized: false,
             open_select: None,
             dragging: None,
             while_playing: while_playing.clone(),
             sleep_deadline: None,
             sleep_end_of_chapter: false,
-            export_form: ExportForm { scope: "chapter", from: 0, to: 0, folder: export_folder },
+            export_form: ExportForm {
+                scope: "chapter",
+                from: 0,
+                to: 0,
+                folder: export_folder,
+                book: String::new(),
+                chapter: 0,
+            },
             media: crate::media::Media::new(bus_for_media),
             _subs: subs,
         };
@@ -886,6 +976,17 @@ impl SarphatApp {
             (lib.record(id).cloned(), lib.book(id))
         };
         let Some(rec) = rec else { return };
+        // The book is already loaded (it may be playing from the library's
+        // player bar): show it again without restarting playback.
+        if self.book_id.as_deref() == Some(id) && self.book.is_some() {
+            self.page = Page::Reader;
+            self.sheet = None;
+            if autoplay && !self.reader.is_playing() {
+                self.play_pause(cx);
+            }
+            cx.notify();
+            return;
+        }
         let book = match book {
             Ok(b) => b,
             Err(e) => {
@@ -894,8 +995,17 @@ impl SarphatApp {
                 return;
             }
         };
+        // Switching away from a book that was playing: say where it was left,
+        // so the switch never looks like lost progress.
+        let left = (self.book_id.is_some() && self.audio_active()).then(|| self.record()).flatten().map(|r| {
+            let chapter = r.chapter_titles.get(self.chapter).cloned().filter(|c| !c.trim().is_empty());
+            (r.title, chapter.unwrap_or_else(|| tf("Chapter %1", &[&(self.chapter + 1).to_string()])))
+        });
         self.save_position();
         self.reader.stop_all();
+        if let Some((title, chapter)) = left {
+            self.show_toast(tf("Paused %1 · saved at %2", &[&title, &chapter]));
+        }
         self.book_id = Some(id.to_string());
         let _ = lock(&self.library).mark_opened(id);
         self.book = Some(book.clone());
@@ -908,6 +1018,25 @@ impl SarphatApp {
         }
         let ch = rec.last_chapter.min(book.chapters.len().saturating_sub(1));
         self.open_chapter(ch, rec.last_segment, autoplay, cx);
+    }
+
+    /// Something is playing, paused mid-chapter or still being generated.
+    pub fn audio_active(&self) -> bool {
+        self.player.is_active() || self.reader.is_generating()
+    }
+
+    /// Back from the reader. Like a music app, a book that is playing (or
+    /// paused) keeps going in the player bar while you browse, add or edit
+    /// other books; it is only replaced when another book is opened.
+    pub fn back_to_library(&mut self, cx: &mut Context<Self>) {
+        if self.book_id.is_some() && self.audio_active() {
+            self.save_position();
+            self.page = Page::Library;
+            self.sheet = None;
+            cx.notify();
+        } else {
+            self.close_book(cx);
+        }
     }
 
     pub fn close_book(&mut self, cx: &mut Context<Self>) {
@@ -1467,16 +1596,24 @@ impl SarphatApp {
 
     /// With "Keep playing in the background" on, closing the window while a
     /// book plays hides it instead (the Dock icon brings it back on macOS).
+    /// Closing the window only hides it while audio is playing in the background.
+    pub fn keeps_playing_on_close(&self) -> bool {
+        self.settings.background_listening && (self.reader.is_playing() || self.reader.is_generating())
+    }
+
+    /// Our own close button: same rule as the window manager's close.
+    pub fn close_window(&self, window: &mut Window) {
+        if self.keeps_playing_on_close() {
+            window.minimize_window();
+        } else {
+            window.remove_window();
+        }
+    }
+
     fn keep_playing_on_close(&self, window: &mut Window, cx: &mut Context<Self>) {
         let this = cx.entity().downgrade();
         window.on_window_should_close(cx, move |window, cx| {
-            let keep = this
-                .upgrade()
-                .map(|e| {
-                    let app = e.read(cx);
-                    app.settings.background_listening && (app.reader.is_playing() || app.reader.is_generating())
-                })
-                .unwrap_or(false);
+            let keep = this.upgrade().map(|e| e.read(cx).keeps_playing_on_close()).unwrap_or(false);
             if keep {
                 if cfg!(target_os = "macos") {
                     cx.hide();
@@ -1614,11 +1751,33 @@ impl SarphatApp {
     // Export
     // ================================================================
 
+    /// Export the book open in the reader, starting at its current chapter.
     pub fn open_export(&mut self) {
+        let Some(id) = self.book_id.clone() else { return };
         let n = self.book.as_ref().map(|b| b.chapters.len()).unwrap_or(0);
-        self.export_form.from = self.chapter.min(n.saturating_sub(1));
-        self.export_form.to = self.export_form.from;
+        self.set_export_target(id, self.chapter, n);
+    }
+
+    /// Export any book from the library without opening it.
+    pub fn open_export_for(&mut self, id: &str) {
+        if self.book_id.as_deref() == Some(id) {
+            return self.open_export();
+        }
+        let Some(rec) = lock(&self.library).record(id).cloned() else { return };
+        self.set_export_target(id.to_string(), rec.last_chapter, rec.chapter_titles.len());
+    }
+
+    fn set_export_target(&mut self, id: String, chapter: usize, n: usize) {
+        let chapter = chapter.min(n.saturating_sub(1));
+        self.export_form.book = id;
+        self.export_form.chapter = chapter;
+        self.export_form.from = chapter;
+        self.export_form.to = chapter;
         self.sheet = Some(Sheet::Export);
+    }
+
+    pub fn export_record(&self) -> Option<BookRecord> {
+        lock(&self.library).record(&self.export_form.book).cloned()
     }
 
     pub fn choose_export_folder(&mut self, cx: &mut Context<Self>) {
@@ -1644,7 +1803,10 @@ impl SarphatApp {
     }
 
     pub fn start_export(&mut self, cx: &mut Context<Self>) {
-        let Some(id) = self.book_id.clone() else { return };
+        let id = self.export_form.book.clone();
+        if id.is_empty() {
+            return;
+        }
         if !self.ensure_model_ready() {
             cx.notify();
             return;
@@ -1671,7 +1833,15 @@ impl SarphatApp {
             self.settings.bitrate as u32,
             self.settings.paragraph_pause_seconds(),
         ) {
-            Ok(_) => self.show_toast(t("Export started.")),
+            Ok(_) => {
+                // Export comes first: pause listening and free the TTS worker from the
+                // reader's background generation (it resumes on the next play).
+                if self.reader.is_playing() {
+                    self.reader.toggle_pause();
+                }
+                self.reader.cancel_generation();
+                self.show_toast(t("Export started."))
+            }
             Err(e) => self.set_error(e),
         }
         cx.notify();
@@ -1688,8 +1858,9 @@ impl SarphatApp {
             .eta_seconds()
             .map(|s| format!(" · {}", tf("%1 left", &[&crate::widgets::fmt_long(s)])))
             .unwrap_or_default();
+        let waiting = if j.waiting_for_reader { format!(" · {}", t("Waiting for the reader")) } else { String::new() };
         let text = format!(
-            "{} · {}{eta}",
+            "{} · {}{eta}{waiting}",
             j.book_title,
             tf("%1/%2 chapters", &[&j.done_count().to_string(), &j.chapters.len().to_string()])
         );

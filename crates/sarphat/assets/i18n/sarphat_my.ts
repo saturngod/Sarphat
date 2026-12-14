@@ -1436,5 +1436,13 @@ Right-click a sentence to bookmark or highlight it.</source>
         <source>Quit Sarphat</source>
         <translation>Sarphat မှ ထွက်ရန်</translation>
     </message>
+    <message>
+        <source>Paused %1 · saved at %2</source>
+        <translation>%1 ကို ရပ်ထားပြီး %2 တွင် မှတ်ထားသည်</translation>
+    </message>
+    <message>
+        <source>Waiting for the reader</source>
+        <translation>စာဖတ်ပြီးသည်အထိ စောင့်နေသည်</translation>
+    </message>
 </context>
 </TS>

@@ -381,6 +381,18 @@ impl ReaderModel {
     pub fn toggle_pause(&self) {
         let player = &self.inner.player;
         if player.is_paused() {
+            {
+                // Generation may have been stopped while paused (e.g. an export took the
+                // worker); pick it up again after what is already queued.
+                let mut st = self.lock();
+                let from = st.next_to_queue;
+                if !st.is_generating
+                    && st.voice.is_some()
+                    && st.segments.get(from..).is_some_and(|r| r.iter().any(|s| s.state != SegmentState::Ready))
+                {
+                    self.start_generation(&mut st, from);
+                }
+            }
             player.resume();
         } else if player.is_active() {
             player.pause();
@@ -553,7 +565,12 @@ impl ReaderModel {
                         seg.samples = Arc::new(out.samples);
                         seg.state = SegmentState::Ready;
                     }
-                    Err(EngineError::Cancelled) => return,
+                    Err(EngineError::Cancelled) => {
+                        // Not our token (e.g. the worker went away): don't leave
+                        // `is_generating` stuck on, or the UI waits forever.
+                        cancel_generation(&mut st);
+                        return;
+                    }
                     Err(EngineError::Failed(e)) => {
                         st.segments[k].state = SegmentState::Failed;
                         st.error = e;
