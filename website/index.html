@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>စာဖတ် (Sarphat) — Listen to EPUB Books Aloud in Burmese, Export MP3 Audiobooks</title>
+<meta name="description" content="Sarphat (စာဖတ်) is a free desktop app that reads EPUB books aloud in Burmese and English. Follow along with read-aloud highlighting, then export your book as an MP3 audiobook. For macOS, Windows and Linux.">
+<meta name="keywords" content="Sarphat, စာဖတ်, EPUB to audio, Burmese audiobook, Myanmar text to speech, EPUB reader, MP3 audiobook, Burmese TTS, Nara Mini, Howard 0.6B, voice models">
+<meta name="author" content="Sarphat">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#083344">
+<meta name="color-scheme" content="light dark">
+
+<!-- SITE_URL: replace sarphat.app with your real domain everywhere it appears below (canonical, og:url, og:image, sitemap.xml). -->
+
+<link rel="canonical" href="https://sarphat.app/">
+
+<!-- Open Graph -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sarphat">
+<meta property="og:title" content="စာဖတ် (Sarphat) — EPUB to Audio in Burmese">
+<meta property="og:description" content="Listen to EPUB books read aloud in Burmese, follow along as sentences are highlighted, and export MP3 audiobooks. Free for macOS, Windows and Linux.">
+<meta property="og:url" content="https://sarphat.app/">
+<meta property="og:image" content="https://sarphat.app/og-image.png">
+<meta property="og:image:secure_url" content="https://sarphat.app/og-image.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Sarphat (စာဖတ်) — the parrot app icon. Listen to EPUB books aloud in Burmese. Export MP3 audiobooks.">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="my_MM">
+
+<!-- Twitter / X -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="စာဖတ် (Sarphat) — EPUB to Audio in Burmese">
+<meta name="twitter:description" content="Listen to EPUB books read aloud in Burmese, follow the highlighted sentence, and export MP3 audiobooks. Free for macOS, Windows and Linux.">
+<meta name="twitter:image" content="https://sarphat.app/og-image.png">
+<meta name="twitter:image:alt" content="Sarphat (စာဖတ်) — listen to EPUB books aloud in Burmese, export MP3 audiobooks.">
+
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="android-chrome-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
+<link rel="manifest" href="site.webmanifest">
+<link rel="preload" as="image" href="icon-512.webp" type="image/webp" fetchpriority="high">
+
+<link rel="stylesheet" href="style.css">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Sarphat",
+  "alternateName": "စာဖတ်",
+  "url": "https://sarphat.app/",
+  "description": "Sarphat reads EPUB books aloud in Burmese and English with read-along highlighting, and exports them as MP3 audiobooks. Runs locally on macOS, Windows and Linux.",
+  "applicationCategory": "MultimediaApplication",
+  "applicationSubCategory": "EPUB reader and text-to-speech audiobook maker",
+  "operatingSystem": "macOS (Apple silicon), Windows, Linux",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "inLanguage": ["en", "my"],
+  "image": "https://sarphat.app/og-image.png",
+  "downloadUrl": "https://github.com/saturngod/Sarphat/releases/latest",
+  "codeRepository": "https://github.com/saturngod/Sarphat",
+  "author": { "@type": "Organization", "name": "Sarphat", "url": "https://github.com/saturngod/Sarphat" }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    { "@type": "Question", "name": "Is Sarphat free?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Yes. Sarphat is free and open source. The voice models also run locally after a one-time download — no account and no subscription." } },
+    { "@type": "Question", "name": "Which languages does Sarphat speak?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Nara Mini v1 speaks Burmese only (4 voices, fast on any CPU). Howard 0.6B speaks Burmese and English with a natural voice and voice cloning." } },
+    { "@type": "Question", "name": "Can I export an MP3 audiobook?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Yes. Export a single chapter, a range of chapters, or the whole book — as one MP3 per chapter, or a single MP3 with chapter markers. ID3 tags and cover art are included." } },
+    { "@type": "Question", "name": "Does Sarphat work offline?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Yes. After the one-time voice model download, reading and exporting happen entirely on your computer. Your books and listening progress stay on your device." } }
+  ]
+}
+</script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap nav-wrap">
+    <a class="brand" href="#top" aria-label="Sarphat home">
+      <img src="favicon-32.png" width="32" height="32" alt="" aria-hidden="true">
+      <span lang="my">စာဖတ်</span><span class="brand-name">Sarphat</span>
+    </a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu">
+      <span></span><span></span><span></span>
+    </button>
+    <nav id="site-nav" class="site-nav" aria-label="Primary">
+      <a href="#features">Features</a>
+      <a href="#models">Models</a>
+      <a href="#export">MP3 export</a>
+      <a href="#faq">FAQ</a>
+      <a class="nav-cta" href="https://github.com/saturngod/Sarphat/releases/latest">Download</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <!-- HERO -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-text">
+        <p class="eyebrow"><span lang="my">စာဖတ်</span> · EPUB to audio</p>
+        <h1>Listen to your EPUB books, <span class="accent">read aloud in Burmese.</span></h1>
+        <p class="lede">Sarphat opens an EPUB, reads it aloud with a natural voice, and highlights each sentence as it is spoken — so you can follow along. When you are done listening, export the whole book as an MP3 audiobook.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://github.com/saturngod/Sarphat/releases/latest" data-detect-os>Download free</a>
+          <a class="btn btn-ghost" href="https://github.com/saturngod/Sarphat">View on GitHub</a>
+        </div>
+        <p class="hero-note">macOS · Windows · Linux &nbsp;|&nbsp; Works offline after a one-time voice download <span class="os-badge" data-os-badge hidden></span></p>
+      </div>
+
+      <div class="hero-visual">
+        <img class="hero-icon" src="icon-512.webp" width="512" height="512" alt="Sarphat app icon — a smiling red and yellow parrot" fetchpriority="high">
+        <div class="player-card" aria-hidden="true">
+          <p class="player-title"><span lang="my">ပထမအခန်း</span> · Chapter 1</p>
+          <p class="player-line"><span lang="my">မင်္ဂလာပါ။</span> <mark><span lang="my">ဤစာအုပ်ကို အသံဖြင့် နားထောင်နိုင်ပါသည်။</span></mark> <span lang="my">စာမျက်နှာကို လိုက်ဖတ်နေစဉ် စာကြောင်းများကို မီးမောင်းထိုးပြပေးသည်။</span></p>
+          <div class="player-bar"><span style="width:38%"></span></div>
+          <div class="player-controls"><span>⏮</span><span class="play">▶</span><span>⏭</span><span class="speed">1.0×</span></div>
+        </div>
+        <p class="sr-only">Illustration of the read-along player: the sentence being spoken is highlighted while the page follows the audio.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section id="features" class="section">
+    <div class="wrap">
+      <h2>Everything you need to listen</h2>
+      <p class="section-sub">A reading app and an audiobook studio in one — no upload, no account, no cloud.</p>
+      <ul class="card-grid">
+        <li class="card"><h3>📖 Read along</h3><p>The sentence being spoken is highlighted on the book page, and the page follows the audio automatically.</p></li>
+        <li class="card"><h3>🎧 MP3 export</h3><p>Export a chapter, a range, or the whole book — one MP3 per chapter or a single file with chapter markers, ID3 tags and cover art.</p></li>
+        <li class="card"><h3>🗣️ Burmese &amp; English voices</h3><p>Two local voice models: a fast lightweight one for any CPU, and a natural 0.6B model with voice cloning.</p></li>
+        <li class="card"><h3>🔒 Private &amp; offline</h3><p>Voices run locally after a one-time download. Your library, bookmarks and highlights stay on your computer.</p></li>
+        <li class="card"><h3>🔤 Zawgyi handled</h3><p>Old Burmese ebooks in Zawgyi are detected and normalized to Unicode, with proper Burmese word breaks.</p></li>
+        <li class="card"><h3>⌨️ Built for listening</h3><p>Sleep timer, speed control, themes, search, bookmarks, keyboard shortcuts and media keys — with a full Burmese UI.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section class="section section-alt">
+    <div class="wrap">
+      <h2>From EPUB to audiobook in three steps</h2>
+      <ol class="steps">
+        <li><span class="step-num">1</span><h3>Open a book</h3><p>Add any EPUB&nbsp;2 or EPUB&nbsp;3 file to your library. Sarphat normalizes Zawgyi text and splits it into natural spoken passages.</p></li>
+        <li><span class="step-num">2</span><h3>Press play</h3><p>Pick a voice, choose a speed, and follow along as each sentence lights up. Bookmarks and highlights are saved as you read.</p></li>
+        <li><span class="step-num">3</span><h3>Export MP3</h3><p>Turn any chapter — or the whole book — into MP3 files with chapter markers, ready for your phone or any player.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- MODELS -->
+  <section id="models" class="section">
+    <div class="wrap">
+      <h2>Models</h2>
+      <p class="section-sub">Two voice models. Download once, then everything runs locally — fast, private, and offline.</p>
+      <ul class="card-grid model-grid">
+        <li class="card">
+          <h3>Nara Mini v1 <span class="tag">Fast · ONNX</span></h3>
+          <ul class="model-list">
+            <li><span>Language</span><strong>Burmese only</strong></li>
+            <li><span>Voices</span><strong>4</strong></li>
+            <li><span>Speed</span><strong>Very fast on any CPU</strong></li>
+            <li><span>Best for</span><strong>Everyday listening</strong></li>
+          </ul>
+        </li>
+        <li class="card">
+          <h3>Howard 0.6B <span class="tag">Natural · MLX / GGUF</span></h3>
+          <ul class="model-list">
+            <li><span>Languages</span><strong>Burmese + English</strong></li>
+            <li><span>Voice cloning</span><strong>Yes</strong></li>
+            <li><span>Speed</span><strong>On-device AI</strong></li>
+            <li><span>Best for</span><strong>Most lifelike narration</strong></li>
+          </ul>
+        </li>
+      </ul>
+      <p class="fine-print">Howard runs on MLX on Apple silicon, and via GGUF on Windows, Linux and Intel Macs. Models download from Hugging Face at pinned revisions.</p>
+    </div>
+  </section>
+
+  <!-- EXPORT -->
+  <section id="export" class="section section-alt">
+    <div class="wrap export-grid">
+      <div>
+        <h2>Keep the audiobook forever</h2>
+        <p class="section-sub left">Listening is only half of it. Sarphat turns your EPUB into MP3s you can keep, share and play anywhere.</p>
+        <ul class="check-list">
+          <li>One MP3 per chapter, or one single MP3 for the whole book</li>
+          <li>Chapter markers, ID3 tags and cover art included</li>
+          <li>Export a chapter range — perfect for serialized novels</li>
+          <li>Choose your bitrate, from small voice files to high quality</li>
+        </ul>
+      </div>
+      <div class="export-files" aria-hidden="true">
+        <p class="export-files-title">📚 book.epub → 🎧 MP3 audiobook</p>
+        <ul>
+          <li><span>chapter-01.mp3</span><span class="export-meta">ID3 tags · cover art ✓</span></li>
+          <li><span>chapter-02.mp3</span><span class="export-meta">ID3 tags · cover art ✓</span></li>
+          <li><span>chapter-03.mp3</span><span class="export-meta">ID3 tags · cover art ✓</span></li>
+          <li class="single"><span>book — single MP3</span><span class="export-meta">chapter markers ✓</span></li>
+        </ul>
+      </div>
+      <p class="sr-only">Illustration: exporting a book produces one MP3 per chapter, or a single MP3 with chapter markers, ID3 tags and cover art.</p>
+    </div>
+  </section>
+
+  <!-- DOWNLOAD -->
+  <section id="download" class="section">
+    <div class="wrap">
+      <h2>Download Sarphat</h2>
+      <p class="section-sub">Free and open source. The macOS build is signed and notarized; voice models download on first run.</p>
+      <ul class="card-grid downloads">
+        <li class="card"><h3>macOS</h3><p>Apple silicon · <code class="file-name">Sarphat-…-macos-arm64.dmg</code></p><a href="https://github.com/saturngod/Sarphat/releases/latest" data-os="mac">Get the DMG</a></li>
+        <li class="card"><h3>Windows</h3><p>Windows x64 · <code class="file-name">Sarphat-…-windows-x64.zip</code></p><a href="https://github.com/saturngod/Sarphat/releases/latest" data-os="win">Get the ZIP</a></li>
+        <li class="card"><h3>Linux</h3><p>AppImage, .deb or .tar.gz · <code class="file-name">Sarphat-…-linux-x64.*</code></p><a href="https://github.com/saturngod/Sarphat/releases/latest" data-os="linux">Get for Linux</a></li>
+      </ul>
+      <p class="fine-print">All platforms and older versions: <a href="https://github.com/saturngod/Sarphat/releases">github.com/saturngod/Sarphat/releases</a>. Building from source is also supported — see the <a href="https://github.com/saturngod/Sarphat#build-from-source">build instructions on GitHub</a>.</p>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq" class="section section-alt">
+    <div class="wrap narrow">
+      <h2>Frequently asked questions</h2>
+      <details><summary>Is Sarphat free?</summary><p>Yes. Sarphat is free and open source. The voice models also run locally after a one-time download — no account and no subscription.</p></details>
+      <details><summary>Which languages does Sarphat speak?</summary><p>Nara Mini v1 speaks Burmese only (4 voices, fast on any CPU). Howard 0.6B speaks Burmese and English with a natural voice and voice cloning.</p></details>
+      <details><summary>Can I export an MP3 audiobook?</summary><p>Yes. Export a single chapter, a range of chapters, or the whole book — as one MP3 per chapter, or a single MP3 with chapter markers. ID3 tags and cover art are included.</p></details>
+      <details><summary>Does Sarphat work offline?</summary><p>Yes. After the one-time voice model download, reading and exporting happen entirely on your computer. Your books and listening progress stay on your device.</p></details>
+      <details><summary>What if my ebook is in Zawgyi?</summary><p>Sarphat detects Zawgyi-encoded Burmese text and normalizes it to Unicode automatically, so older ebooks read correctly.</p></details>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <p><img src="favicon-32.png" width="32" height="32" alt="" aria-hidden="true"> <span lang="my">စာဖတ်</span> Sarphat — EPUB to audio in Burmese.</p>
+    <nav aria-label="Footer">
+      <a href="#features">Features</a>
+      <a href="#download">Download</a>
+      <a href="https://github.com/saturngod/Sarphat">GitHub</a>
+      <a href="https://github.com/saturngod/Sarphat/releases">Releases</a>
+    </nav>
+    <p class="fine-print light">© <span data-year>2026</span> Sarphat contributors</p>
+  </div>
+</footer>
+
+<script src="script.js" defer></script>
+</body>
+</html>

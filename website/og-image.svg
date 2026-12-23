@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b5563"/>
+      <stop offset="1" stop-color="#083344"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <circle cx="1080" cy="60" r="260" fill="#ffffff" opacity="0.06"/>
+  <circle cx="120" cy="590" r="220" fill="#ffffff" opacity="0.05"/>
+  <circle cx="640" cy="90" r="7" fill="#fbbf24"/>
+  <circle cx="590" cy="540" r="5" fill="#fbbf24"/>
+  <circle cx="700" cy="470" r="4" fill="#ffffff" opacity="0.7"/>
+
+  <text x="80" y="238" font-family="Noto Sans Myanmar, Padauk, sans-serif" font-size="118" font-weight="700" fill="#ffffff">စာဖတ်</text>
+  <text x="84" y="302" font-family="Noto Sans Myanmar, Padauk, sans-serif" font-size="44" font-weight="600" fill="#fde68a" letter-spacing="6">SARPHAT</text>
+  <text x="82" y="362" font-family="Noto Sans Myanmar, Padauk, sans-serif" font-size="30" fill="#e0f2f7">Listen to EPUB books aloud</text>
+  <text x="82" y="404" font-family="Noto Sans Myanmar, Padauk, sans-serif" font-size="30" fill="#e0f2f7">in Burmese. Export MP3 audiobooks.</text>
+  <rect x="84" y="440" width="300" height="46" rx="23" fill="#f59e0b"/>
+  <text x="234" y="473" text-anchor="middle" font-family="Noto Sans Myanmar, Padauk, sans-serif" font-size="22" font-weight="700" fill="#451a03">macOS · Windows · Linux</text>
+
+  <image href="icon.png" x="730" y="105" width="420" height="420"/>
+</svg>
