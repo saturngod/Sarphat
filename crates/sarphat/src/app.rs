@@ -1596,9 +1596,11 @@ impl SarphatApp {
 
     /// With "Keep playing in the background" on, closing the window while a
     /// book plays hides it instead (the Dock icon brings it back on macOS).
-    /// Closing the window only hides it while audio is playing in the background.
+    /// Generating ahead while paused doesn't count: closing then quits. Waiting
+    /// for the first audio (or a rebuffer) does, as playback is about to go on.
     pub fn keeps_playing_on_close(&self) -> bool {
-        self.settings.background_listening && (self.reader.is_playing() || self.reader.is_generating())
+        let r = &self.reader;
+        self.settings.background_listening && (r.is_playing() || (r.is_buffering() && r.is_generating()))
     }
 
     /// Our own close button: same rule as the window manager's close.
