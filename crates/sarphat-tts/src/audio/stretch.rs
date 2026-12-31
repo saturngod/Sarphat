@@ -3,7 +3,8 @@
 //! The Python player calls `wsola(channels=1, speed=rate)` and runs it over the
 //! whole segment. This keeps audiotsm's streaming buffers (`CBuffer`,
 //! `NormalizeBuffer`, `AnalysisSynthesisTSM`) as they are, with the same dtypes
-//! (float32 buffers, float64 frames), so the output matches it sample for sample
+//! (float32 buffers, float64 synthesis; the match search runs in float32, which
+//! holds the input exactly and is about 3x faster), so the output matches it sample for sample
 //! apart from float rounding.
 
 const FRAME: usize = 1024;
@@ -11,9 +12,23 @@ const SYN_HOP: usize = FRAME / 2;
 const TOLERANCE: usize = FRAME / 2;
 const EPSILON: f64 = 0.0001;
 
+/// `time_stretch` returns its input as it is.
+pub fn is_identity(rate: f64) -> bool {
+    (rate - 1.0).abs() < 1e-3
+}
+
+/// How many samples `time_stretch` makes from `n`.
+pub fn stretched_len(n: usize, rate: f64) -> usize {
+    if is_identity(rate) {
+        n
+    } else {
+        (n as f64 / rate).round_ties_even() as usize
+    }
+}
+
 /// `time_stretch`: WSOLA at `rate` (>1 is faster), trimmed or padded to `round(n / rate)`.
 pub fn time_stretch(samples: &[f32], rate: f64) -> Vec<f32> {
-    if (rate - 1.0).abs() < 1e-3 || samples.is_empty() {
+    if is_identity(rate) || samples.is_empty() {
         return samples.to_vec();
     }
     // WSOLA loses about a frame at the end: pad, then trim to the exact length.
@@ -21,8 +36,7 @@ pub fn time_stretch(samples: &[f32], rate: f64) -> Vec<f32> {
     padded.extend_from_slice(samples);
     padded.resize(samples.len() + 4096, 0.0);
     let mut out = Wsola::new(rate).run(&padded);
-    let n = (samples.len() as f64 / rate).round_ties_even() as usize;
-    out.resize(n, 0.0);
+    out.resize(stretched_len(samples.len(), rate), 0.0);
     out
 }
 
@@ -92,12 +106,12 @@ impl CBuffer {
         }
     }
 
-    fn peek(&self, buf: &mut [f64]) -> usize {
+    fn peek(&self, buf: &mut [f32]) -> usize {
         let n = buf.len().min(self.ready);
         let mut k = 0;
         for (a, b) in self.runs(self.offset, n) {
             for i in a..b {
-                buf[k] = self.data[i] as f64;
+                buf[k] = self.data[i];
                 k += 1;
             }
         }
@@ -196,12 +210,12 @@ struct Wsola {
     skip_input: usize,
     skip_output: usize,
     in_buf: CBuffer,
-    frame: Vec<f64>,
+    frame: Vec<f32>,
     out_buf: CBuffer,
     norm: NormalizeBuffer,
     // WSOLAConverter state
     synthesis: Vec<f64>,
-    natural: Vec<f64>,
+    natural: Vec<f32>,
     first: bool,
 }
 
@@ -248,7 +262,7 @@ impl Wsola {
             // np.argmax(np.correlate(frame[:-SYN_HOP], natural)): first maximum.
             let a = &self.frame[..self.frame.len() - SYN_HOP];
             let lags = a.len() - FRAME + 1;
-            let mut best = (0, f64::NEG_INFINITY);
+            let mut best = (0, f32::NEG_INFINITY);
             for k in 0..lags {
                 let c = dot(&a[k..k + FRAME], &self.natural);
                 if c > best.1 {
@@ -257,7 +271,9 @@ impl Wsola {
             }
             best.0
         };
-        self.synthesis.copy_from_slice(&self.frame[delta..delta + FRAME]);
+        for ((s, f), w) in self.synthesis.iter_mut().zip(&self.frame[delta..delta + FRAME]).zip(&self.window) {
+            *s = *f as f64 * w;
+        }
         let d = delta + SYN_HOP;
         self.natural.copy_from_slice(&self.frame[d..d + FRAME]);
         self.first = false;
@@ -267,9 +283,6 @@ impl Wsola {
         self.in_buf.peek(&mut self.frame);
         self.in_buf.remove(self.analysis_hop);
         self.convert_frame();
-        for (s, w) in self.synthesis.iter_mut().zip(&self.window) {
-            *s *= w;
-        }
         self.out_buf.add(&self.synthesis);
         // The normalize window is the synthesis window (no analysis window).
         self.norm.add(&self.window);
@@ -329,23 +342,20 @@ impl Wsola {
     }
 }
 
-/// Dot product in four lanes; float order differs from numpy's, so a near-tie
-/// in the correlation can pick a neighbouring lag (still a valid WSOLA match).
-fn dot(a: &[f64], b: &[f64]) -> f64 {
-    let mut acc = [0.0f64; 4];
-    let (ca, cb) = (a.chunks_exact(4), b.chunks_exact(4));
-    let (ra, rb) = (ca.remainder(), cb.remainder());
+/// Dot product in sixteen lanes, which the compiler vectorizes; float order
+/// differs from numpy's, so a near-tie in the correlation can pick a
+/// neighbouring lag (still a valid WSOLA match).
+fn dot(a: &[f32], b: &[f32]) -> f32 {
+    const LANES: usize = 16;
+    let mut acc = [0.0f32; LANES];
+    let (ca, cb) = (a.chunks_exact(LANES), b.chunks_exact(LANES));
+    let rest: f32 = ca.remainder().iter().zip(cb.remainder()).map(|(x, y)| x * y).sum();
     for (x, y) in ca.zip(cb) {
-        acc[0] += x[0] * y[0];
-        acc[1] += x[1] * y[1];
-        acc[2] += x[2] * y[2];
-        acc[3] += x[3] * y[3];
+        for i in 0..LANES {
+            acc[i] += x[i] * y[i];
+        }
     }
-    let mut s = (acc[0] + acc[1]) + (acc[2] + acc[3]);
-    for (x, y) in ra.iter().zip(rb) {
-        s += x * y;
-    }
-    s
+    acc.iter().sum::<f32>() + rest
 }
 
 #[cfg(test)]
@@ -359,5 +369,8 @@ mod tests {
         assert_eq!(time_stretch(&x, 2.0).len(), 5000);
         assert_eq!(time_stretch(&x, 0.75).len(), 13_333);
         assert!(time_stretch(&[], 1.5).is_empty());
+        for rate in [0.5, 0.85, 1.0, 1.35, 3.0] {
+            assert_eq!(time_stretch(&x, rate).len(), stretched_len(x.len(), rate));
+        }
     }
 }

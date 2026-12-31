@@ -525,9 +525,7 @@ impl SarphatApp {
             .child(toolbar)
             .child(filters)
             .child(div().id("library-scroll").flex_1().min_h_0().overflow_y_scroll().child(body))
-            .when(self.book_id.is_some() && self.audio_active(), |d| {
-                d.child(self.render_player(p, cx))
-            })
+            .when(self.book_id.is_some() && self.audio_active(), |d| d.child(self.render_player(p, cx)))
     }
 
     /// Export status in a toolbar: progress and count; click for Pause · Cancel · Show folder.
@@ -1013,11 +1011,7 @@ impl SarphatApp {
         let (elapsed, total) = self.elapsed_total();
         let rate = self.player.rate();
         let frac = if total > 0.0 { elapsed / total } else { 0.0 };
-        let ready_frac = {
-            let states = self.reader.segment_states();
-            let n = states.len().max(1);
-            states.iter().filter(|s| **s == sarphat_tts::reader::SegmentState::Ready).count() as f64 / n as f64
-        };
+        let ready_frac = { self.reader.ready_count() as f64 / self.reader.segment_count().max(1) as f64 };
         div()
             .flex()
             .items_center()

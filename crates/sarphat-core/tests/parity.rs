@@ -237,3 +237,24 @@ fn library_import_duplicate_reload_remove() {
     assert!(Library::open(dir.path()).books.is_empty());
     assert!(!again.file_path(&rec.id).exists());
 }
+
+#[test]
+fn noted_position_reaches_disk_on_flush_or_the_next_save() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut lib = Library::open(dir.path());
+    let id = lib.import_book(&fixtures().join("epub3.epub"), false).unwrap().id;
+    let on_disk = || {
+        let lib = Library::open(dir.path());
+        let r = lib.record(&id).unwrap();
+        (r.last_chapter, r.last_segment)
+    };
+    lib.note_position(&id, 1, 4);
+    assert_eq!(lib.record(&id).unwrap().last_segment, 4);
+    assert_eq!(on_disk(), (0, 0));
+    lib.flush().unwrap();
+    assert_eq!(on_disk(), (1, 4));
+    // Setting the position that was only noted still saves it.
+    lib.note_position(&id, 1, 5);
+    lib.set_position(&id, 1, 5, None).unwrap();
+    assert_eq!(on_disk(), (1, 5));
+}

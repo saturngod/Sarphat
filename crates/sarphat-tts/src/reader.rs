@@ -29,11 +29,14 @@ pub struct SegState {
     pub samples: Arc<Vec<f32>>,
     pub seconds: f64,
     pub generation_time: f64,
+    /// Characters in the text, counted once.
+    chars: usize,
 }
 
 impl SegState {
     fn new(seg: Segment) -> Self {
-        SegState { seg, state: SegmentState::Idle, samples: Arc::default(), seconds: 0.0, generation_time: 0.0 }
+        let chars = seg.text.chars().count();
+        SegState { seg, state: SegmentState::Idle, samples: Arc::default(), seconds: 0.0, generation_time: 0.0, chars }
     }
     pub fn index(&self) -> usize {
         self.seg.index
@@ -41,8 +44,13 @@ impl SegState {
     pub fn text(&self) -> &str {
         &self.seg.text
     }
-    fn chars(&self) -> usize {
-        self.seg.text.chars().count()
+    /// Length of the audio, estimated from the text until it is ready.
+    fn seconds_or(&self, seconds_per_char: f64) -> f64 {
+        if self.state == SegmentState::Ready {
+            self.seconds
+        } else {
+            self.chars as f64 * seconds_per_char
+        }
     }
 }
 
@@ -254,6 +262,9 @@ impl ReaderModel {
     pub fn segments(&self) -> Vec<SegState> {
         self.lock().segments.clone()
     }
+    pub fn segment_text(&self, index: usize) -> Option<String> {
+        self.lock().segments.get(index).map(|s| s.text().to_string())
+    }
     pub fn segment_count(&self) -> usize {
         self.lock().segments.len()
     }
@@ -322,13 +333,25 @@ impl ReaderModel {
         let st = self.lock();
         let start = from_index.or(st.playing_index).unwrap_or(0);
         let spc = seconds_per_char(&st.segments);
-        let total: f64 = st
-            .segments
-            .iter()
-            .skip(start)
-            .map(|s| if s.state == SegmentState::Ready { s.seconds } else { s.chars() as f64 * spc })
-            .sum();
+        let total: f64 = st.segments.iter().skip(start).map(|s| s.seconds_or(spc)).sum();
         total / self.rate().max(0.1)
+    }
+
+    /// (elapsed, total) seconds of the document at 1×, pauses included. The UI asks
+    /// several times per frame, so this copies nothing.
+    pub fn elapsed_total(&self) -> (f64, f64) {
+        let (idx, offset) = self.inner.player.position();
+        let st = self.lock();
+        let current = idx.or(st.playing_index);
+        let spc = seconds_per_char(&st.segments);
+        let (mut before, mut total) = (0.0, 0.0);
+        for (i, s) in st.segments.iter().enumerate() {
+            if Some(i) == current {
+                before = total + offset;
+            }
+            total += s.seconds_or(spc) + s.seg.pause_after;
+        }
+        (before, total)
     }
 
     /// All segment audio when the whole document is ready (exporter reuse).
@@ -458,7 +481,7 @@ impl ReaderModel {
             while (0..st.segments.len() as i64).contains(&(k + step)) && remaining > 0.0 {
                 k += step;
                 let s = &st.segments[k as usize];
-                remaining -= if s.state == SegmentState::Ready { s.seconds } else { s.chars() as f64 * spc };
+                remaining -= s.seconds_or(spc);
             }
             k as usize
         };
@@ -637,7 +660,7 @@ impl ReaderModel {
                 break;
             }
             let pause = if s.seg.pause_after >= PARAGRAPH_PAUSE { st.paragraph_pause } else { s.seg.pause_after };
-            player.enqueue(s.samples.as_ref().clone(), s.index(), pause);
+            player.enqueue(s.samples.clone(), s.index(), pause);
             st.next_to_queue += 1;
         }
     }
@@ -705,7 +728,7 @@ fn real_time_factor(segments: &[SegState]) -> f64 {
 }
 
 fn seconds_per_char(segments: &[SegState]) -> f64 {
-    let (secs, chars) = ready_with_audio(segments).fold((0.0, 0), |(a, c), s| (a + s.seconds, c + s.chars()));
+    let (secs, chars) = ready_with_audio(segments).fold((0.0, 0), |(a, c), s| (a + s.seconds, c + s.chars));
     if chars > 0 {
         secs / chars as f64
     } else {
@@ -717,7 +740,7 @@ fn remaining_audio_estimate(segments: &[SegState]) -> f64 {
     let chars: usize = segments
         .iter()
         .filter(|s| matches!(s.state, SegmentState::Pending | SegmentState::Generating))
-        .map(SegState::chars)
+        .map(|s| s.chars)
         .sum();
     chars as f64 * seconds_per_char(segments)
 }
