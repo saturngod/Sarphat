@@ -1295,6 +1295,26 @@ Right-click a sentence to bookmark or highlight it.</source>
         <translation>သဘာဝကျ · မြန်မာ + အင်္ဂလိပ်</translation>
     </message>
     <message>
+        <source>NeuTTS</source>
+        <translation>NeuTTS</translation>
+    </message>
+    <message>
+        <source>fast · English only</source>
+        <translation>မြန် · အင်္ဂလိပ်သာ</translation>
+    </message>
+    <message>
+        <source>Fast on any CPU · English only</source>
+        <translation>မည်သည့် CPU တွင်မဆို မြန် · အင်္ဂလိပ်သာ</translation>
+    </message>
+    <message>
+        <source>This voice reads English only. Choose a Burmese voice for this chapter.</source>
+        <translation>ဤအသံသည် အင်္ဂလိပ်စာသာ ဖတ်နိုင်သည်။ ဤအခန်းအတွက် မြန်မာအသံကို ရွေးပါ။</translation>
+    </message>
+    <message>
+        <source>This voice reads English only and skips the Burmese text.</source>
+        <translation>ဤအသံသည် အင်္ဂလိပ်စာသာ ဖတ်ပြီး မြန်မာစာကို ကျော်သွားပါမည်။</translation>
+    </message>
+    <message>
         <location filename="../ui/qml/VoicePopover.qml" line="52"/>
         <source>Download (%1)</source>
         <translation>ဒေါင်းလုဒ် (%1)</translation>

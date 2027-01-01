@@ -152,6 +152,8 @@ pub fn estimate(
     let audio = chars as f64 * 0.075; // measured average for Burmese speech
     let rtf = rtf.unwrap_or(if model_id == "nara-mini-v1" {
         0.25
+    } else if model_id == "neutts-mini-1" {
+        0.25
     } else if models::catalog::is_apple_silicon() {
         0.8
     } else {

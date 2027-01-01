@@ -634,10 +634,15 @@ impl SarphatApp {
 
         // ---- model choice ----
         let mut models = div().flex().gap(px(8.));
-        for (mid, name, sub) in
-            [(NARA, t("Nara Mini"), t("fast · Burmese only")), (HOWARD, t("Howard"), t("natural · Burmese + English"))]
-        {
+        for (mid, name, sub) in [
+            (NARA, t("Nara Mini"), t("fast · Burmese only")),
+            (HOWARD, t("Howard"), t("natural · Burmese + English")),
+            (NEUTTS, t("NeuTTS"), t("fast · English only")),
+        ] {
             let Some(spec) = sarphat_core::models::get(mid) else { continue };
+            if mid == NEUTTS && !backend_available("neutts").0 {
+                continue; // a build without its runtime
+            }
             let installed = !sarphat_tts::engine::usable_installed_backends(spec).is_empty();
             let dl = self.downloads.get(mid).map(|d| d.fraction);
             let sel = self.settings.model_id == mid;
@@ -1636,7 +1641,7 @@ impl SarphatApp {
             t("Sarphat reads Burmese EPUB books aloud and turns them into MP3 audiobooks. Pick a voice model to start; it runs on this computer."),
             p,
         ).text_size(px(14.)).line_height(px(22.)));
-        for spec in MODELS.iter() {
+        for spec in MODELS.iter().filter(|s| s.id != NEUTTS || backend_available("neutts").0) {
             let backend = self.backend_for(spec);
             let installed = download::is_installed(spec, backend, None);
             let dl = self.downloads.get(spec.id).map(|d| d.fraction);

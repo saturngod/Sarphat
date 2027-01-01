@@ -2,7 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
   Hardened-runtime entitlements for the Rust Sarphat.app (Developer ID, notarized).
-  No JIT or dlopen is needed any more (no Python, Qt or MLX); ONNX Runtime is linked statically.
+  No JIT is needed; ONNX Runtime is linked statically. The NeuTTS library in Resources/bin/neutts is
+  loaded at run time, which the hardened runtime allows because it is signed by the same team.
 -->
 <plist version="1.0">
 <dict>

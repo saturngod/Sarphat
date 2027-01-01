@@ -14,7 +14,10 @@ use sarphat_core::{
     paths,
 };
 
-use crate::{howard::HowardGgufEngine, howard_mlx::HowardMlxEngine, nara::frontend::EnglishWords, nara::NaraEngine};
+use crate::{
+    howard::HowardGgufEngine, howard_mlx::HowardMlxEngine, nara::frontend::EnglishWords, nara::NaraEngine,
+    neutts::NeuttsEngine,
+};
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum EngineError {
@@ -154,19 +157,24 @@ pub fn backend_available(backend: &str) -> (bool, String) {
                 (false, "This copy of Sarphat is missing MLX's GPU files (mlx.metallib).".into())
             }
         }
+        "neutts" => match crate::neutts::library() {
+            Ok(_) => (true, String::new()),
+            Err(why) => (false, why),
+        },
         other => (false, format!("Unknown backend {other}")),
     }
 }
 
-/// The backend to use: Howard on MLX on Apple silicon and GGUF elsewhere, onnx for Nara;
-/// installed backends first; `SARPHAT_BACKEND` overrides among those this platform offers.
+/// The backend to use: Howard on MLX on Apple silicon and GGUF elsewhere, onnx for Nara,
+/// NeuTTS on its own runtime; installed backends first; `SARPHAT_BACKEND` overrides among
+/// those this platform offers.
 pub fn best_backend(spec: &ModelSpec) -> Option<&'static str> {
     if let Ok(forced) = std::env::var("SARPHAT_BACKEND") {
         if let Some(b) = spec.backend_names().find(|b| *b == forced && backend_supported_here(b)) {
             return Some(b);
         }
     }
-    let candidates: Vec<&'static str> = ["gguf", "mlx", "onnx"]
+    let candidates: Vec<&'static str> = ["gguf", "mlx", "onnx", "neutts"]
         .into_iter()
         .filter_map(|b| spec.backend_names().find(|x| *x == b))
         .filter(|b| backend_available(b).0)
@@ -224,6 +232,7 @@ pub fn create_engine(key: &ModelKey) -> Result<Box<dyn Engine>> {
         ("nara-mini-v1", "onnx") => Ok(Box::new(NaraEngine::new(spec, &key.options))),
         ("howard-0.6b", "gguf") => Ok(Box::new(HowardGgufEngine::new(spec, &key.options))),
         ("howard-0.6b", "mlx") => Ok(Box::new(HowardMlxEngine::new(spec, &key.options))),
+        ("neutts-mini-1", "neutts") => Ok(Box::new(NeuttsEngine::new(spec, &key.options))),
         _ => Err(EngineError::failed(format!("{} has no {backend} backend.", spec.display_name))),
     }
 }

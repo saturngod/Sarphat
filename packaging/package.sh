@@ -14,6 +14,7 @@
 # The AppImage needs appimagetool (downloaded if missing); the .deb needs dpkg-deb.
 # Howard GGUF binaries are taken from ./bin (scripts/build_qwentts.sh) when present
 # (Windows, Linux; not Apple silicon, where Howard runs on MLX).
+# The NeuTTS runtime (English voices) is taken from ./bin/neutts (scripts/build_neutts.sh) when present.
 # On Apple silicon the app also carries mlx.metallib (MLX's GPU kernels, for Howard on MLX).
 set -euo pipefail
 
@@ -43,6 +44,12 @@ copy_qwentts() { # $1 = destination folder
   find "$repo/bin" -maxdepth 1 \( -name '*.dylib' -o -name '*.so*' -o -name '*.dll' \) -exec cp {} "$1/" \; 2>/dev/null || true
 }
 
+copy_neutts() { # $1 = destination folder: the library, its text data and its licenses
+  [ -d "$repo/bin/neutts" ] || return 0
+  mkdir -p "$1"
+  cp -R "$repo/bin/neutts" "$1/"
+}
+
 case "$name" in
   macos-*)
     app="$dist/Sarphat.app"
@@ -60,6 +67,7 @@ case "$name" in
       cp "$metallib" "$app/Contents/Resources/mlx.metallib"
     fi
     copy_qwentts "$app/Contents/Resources/bin"
+    copy_neutts "$app/Contents/Resources/bin"
     cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -93,6 +101,7 @@ PLIST
     mkdir -p "$out"
     cp "$rel/sarphat.exe" "$out/Sarphat.exe"
     copy_qwentts "$out/bin"
+    copy_neutts "$out/bin"
     (cd "$dist" && 7z a -tzip "Sarphat-$version-$name.zip" Sarphat > /dev/null)
     ;;
   linux-*)
@@ -107,6 +116,7 @@ PLIST
     cp "$here/sarphat.desktop" "$out/sarphat.desktop"
     cp "$here/icon.png" "$out/sarphat.png"
     copy_qwentts "$out/bin"
+    copy_neutts "$out/bin"
     (cd "$dist" && tar czf "Sarphat-$version-$name.tar.gz" Sarphat)
 
     # .deb: the app folder in /opt/sarphat, a menu entry and an icon.

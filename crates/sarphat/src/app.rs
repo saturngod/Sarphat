@@ -18,6 +18,7 @@ use sarphat_tts::audio::{voice_clip, Output, SegmentPlayer};
 use sarphat_tts::engine::{backend_available, best_backend, usable_installed_backends};
 use sarphat_tts::exporter::{self, Exporter, JobStatus, WhilePlaying};
 use sarphat_tts::nara::frontend::EnglishWords;
+use sarphat_tts::neutts::{english_in, EnglishText};
 use sarphat_tts::reader::{Change, ReaderModel, SegmentState};
 use sarphat_tts::worker::Status;
 use sarphat_tts::{EngineOptions, ModelKey, Priority, Voice, Worker};
@@ -52,7 +53,10 @@ actions!(
     ]
 );
 
-pub const PREVIEW_TEXT: &str = "ဒီနေ့ ရာသီဥတု သာယာပါတယ်။";
+const PREVIEW_TEXT: &str = "ဒီနေ့ ရာသီဥတု သာယာပါတယ်။";
+const PREVIEW_TEXT_ENGLISH: &str = "The weather is lovely today.";
+/// Reads English only, unlike the other models.
+pub const NEUTTS: &str = "neutts-mini-1";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Page {
@@ -1160,6 +1164,18 @@ impl SarphatApp {
                 return;
             }
         }
+        if self.settings.model_id == NEUTTS {
+            let segments = self.reader.segments();
+            match english_in(segments.iter().skip(n).map(|s| s.text())) {
+                EnglishText::None => {
+                    self.set_error(t("This voice reads English only. Choose a Burmese voice for this chapter."));
+                    cx.notify();
+                    return;
+                }
+                EnglishText::Some => self.show_toast(t("This voice reads English only and skips the Burmese text.")),
+                EnglishText::Mostly => {}
+            }
+        }
         self.follow = true;
         self.preview_player.stop();
         self.reader.start_reading(n);
@@ -1440,7 +1456,8 @@ impl SarphatApp {
             return;
         }
         self.show_toast(tf("Preparing a sample of %1…", &[&voice.name]));
-        let ticket = self.worker.synthesize(PREVIEW_TEXT, &voice, Priority::PREVIEW, None);
+        let text = if key.0 == NEUTTS { PREVIEW_TEXT_ENGLISH } else { PREVIEW_TEXT };
+        let ticket = self.worker.synthesize(text, &voice, Priority::PREVIEW, None);
         let bus = self.bus.clone();
         std::thread::spawn(move || match ticket.wait() {
             Ok(s) => bus.push(UiEvent::Preview(key, s.samples)),

@@ -3,9 +3,10 @@
 Read EPUB books aloud in Burmese and export them as MP3 audiobooks. Runs on macOS, Windows and Linux. The voice models run locally after a one-time download.
 
 - **Read along:** the sentence being spoken is highlighted on the book page, which follows the audio.
-- **Two voice models:**
+- **Three voice models:**
   - **Nara Mini v1** (ONNX, fast on any CPU, Burmese only, 4 voices)
   - **Howard 0.6B** (natural voice, Burmese + English, voice cloning). On Apple silicon it runs on MLX inside the app; on Windows, Linux and Intel Macs it runs on GGUF via qwentts.cpp.
+  - **NeuTTS Mini 1** (fast on any CPU, English only, 2 voices), on Neuphonic's own C runtime.
 - **Export:** a chapter, a range or the whole book, as one MP3 per chapter or as a single MP3 with chapter markers. ID3 tags and cover art are included.
 - Library, bookmarks and highlights, search, sleep timer, speed control, themes, Burmese UI, keyboard shortcuts, media keys.
 
@@ -21,7 +22,7 @@ sudo apt install pkg-config libasound2-dev libdbus-1-dev libxkbcommon-dev libxkb
 cargo run --release        # the desktop app (or: cargo run -p sarphat)
 ```
 
-Optional Howard runtimes, built into `bin/` (picked up by the app and bundled by packaging):
+Optional runtimes, built into `bin/` (picked up by the app and bundled by packaging):
 
 - **Howard GGUF** (Windows, Linux, Intel Macs): builds the pinned qwentts.cpp. Needs CMake and a C++ compiler; `--gpu` takes `auto`, `metal`, `cuda`, `vulkan` or `cpu`. On Windows, run it from Git Bash.
 
@@ -33,12 +34,19 @@ Optional Howard runtimes, built into `bin/` (picked up by the app and bundled by
 
 - **Howard MLX** (Apple silicon): nothing to run. The engine is Rust (mlx-rs) inside the app; the first build compiles MLX with CMake and needs Xcode for its Metal shaders. Set `CMAKE_BUILD_PARALLEL_LEVEL` to your core count to build it in parallel.
 
+- **NeuTTS** (all platforms): builds the pinned NeuTTS runtime, with its usage reporting compiled out, into `bin/neutts/`. Needs CMake and a C++20 compiler; on Windows, Visual Studio's C++ Clang tools. Without it the app doesn't offer NeuTTS Mini. On Intel and AMD the processor needs AVX2. `SARPHAT_NEUTTS` points to a library in another location.
+
+  ```bash
+  scripts/build_neutts.sh
+  ```
+
 ## Command line
 
 ```bash
 cargo run --release -p sarphat-cli -- models list
 cargo run --release -p sarphat-cli -- models download nara-mini-v1 --voices shoon
 cargo run --release -p sarphat-cli -- models download howard-0.6b --backend gguf --quant Q4_K_M
+cargo run --release -p sarphat-cli -- models download neutts-mini-1
 cargo run --release -p sarphat-cli -- speak "မင်္ဂလာပါ။" -o hello.mp3 --model nara-mini-v1
 cargo run --release -p sarphat-cli -- export book.epub --chapters 1-3 --single-file --bitrate 96
 cargo run --release -p sarphat-cli -- split "ပထမဝါကျ။ ဒုတိယဝါကျ။"   # how text is split into spoken segments
@@ -46,7 +54,7 @@ cargo run --release -p sarphat-cli -- split "ပထမဝါကျ။ ဒုတ�
 
 Packaged builds ship the same CLI as `sarphat` (`--help` lists `models`, `voices`, `play`, `speak`, `export`, `split`, `epub`).
 
-Set `SARPHAT_HOME` to keep the library, models and settings somewhere other than the default per-user data folder. Set `SARPHAT_BACKEND` (`onnx`, `mlx` or `gguf`) to force an engine. `SARPHAT_NO_ICU=1` uses syllable breaks instead of ICU4X word breaks. `SARPHAT_SMOKE=1` makes the app open the first book, read it silently, log and quit.
+Set `SARPHAT_HOME` to keep the library, models and settings somewhere other than the default per-user data folder. Set `SARPHAT_BACKEND` (`onnx`, `mlx`, `gguf` or `neutts`) to force an engine. `SARPHAT_NO_ICU=1` uses syllable breaks instead of ICU4X word breaks. `SARPHAT_SMOKE=1` makes the app open the first book, read it silently, log and quit.
 
 ## Development
 
@@ -59,7 +67,7 @@ cargo test --release --workspace --all-targets
 | Path | What |
 |---|---|
 | `crates/sarphat-core/` | EPUB 2/3 parsing, Unicode/Zawgyi normalization, Burmese word breaks, the passage splitter, library, settings, model catalog and verified downloads |
-| `crates/sarphat-tts/` | Nara ONNX and its text frontend, Howard MLX (in-process, mlx-rs) and GGUF engines, TTS worker, read-along buffering, export, audio player (WSOLA time-stretch), MP3 and ID3 chapters, voice clips |
+| `crates/sarphat-tts/` | Nara ONNX and its text frontend, Howard MLX (in-process, mlx-rs) and GGUF engines, NeuTTS (its C library, loaded at run time), TTS worker, read-along buffering, export, audio player (WSOLA time-stretch), MP3 and ID3 chapters, voice clips |
 | `crates/sarphat/` | the GPUI desktop app |
 | `crates/sarphat-cli/` | the `sarphat` command line |
 | `native/qwentts/` | `sarphat-tts-server`, the resident qwentts.cpp process that Howard GGUF uses (built by `scripts/build_qwentts.sh`) |
@@ -75,6 +83,7 @@ The UI is in English and Burmese. Strings live in `crates/sarphat/assets/i18n/sa
 
 ```bash
 scripts/build_qwentts.sh --gpu auto     # optional, bundles Howard GGUF
+scripts/build_neutts.sh                # optional, bundles NeuTTS
 packaging/package.sh macos-arm64  # or windows-x64, windows-arm64, linux-x64, linux-arm64
 ```
 
@@ -136,5 +145,8 @@ Sarphat is Apache-2.0. Bundled third-party code and assets:
 | LAME via mp3lame-encoder | LGPL |
 | GPUI | Apache-2.0 |
 | qwentts.cpp | MIT |
+| NeuTTS runtime | NeuTTS Open License 1.1 (`bin/neutts/LICENSE`, `bin/neutts/licenses/` in packages) |
 
 The Howard 0.6B and Nara Mini v1 model weights are Apache-2.0. They are downloaded from Hugging Face at pinned revisions, not redistributed.
+
+NeuTTS Mini 1 and its runtime are under the [NeuTTS Open License 1.1](https://github.com/neuphonic/neutts/blob/main/LICENSE), which is not an open source license: commercial use is free only below US$1 million in yearly revenue. Hugging Face asks for an account for its files, so the app downloads unchanged copies, with their license and checked by SHA-256, from the server Sagarwar uses.

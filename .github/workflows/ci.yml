@@ -11,6 +11,7 @@ name: CI
 # Howard GGUF (qwentts.cpp, Windows and Linux) is built for tags, and for manual runs with
 # "Bundle Howard GGUF" ticked. Without it the app uses Nara Mini there.
 # On Apple silicon Howard runs on MLX inside the app, always built.
+# The NeuTTS runtime (English voices) is always built, on every platform.
 #
 # macOS signing and notarization use these repository secrets (Settings > Secrets
 # and variables > Actions). Without MACOS_CERTIFICATE_P12 the DMG is unsigned.
@@ -111,6 +112,9 @@ jobs:
         # Not on Apple silicon: Howard runs on MLX inside the app there.
         if: matrix.name != 'macos-arm64' && (env.IS_RELEASE == 'true' || (github.event_name == 'workflow_dispatch' && inputs.howard))
         run: scripts/build_qwentts.sh --gpu ${{ matrix.gpu }}
+
+      - name: Build NeuTTS (English voices)
+        run: scripts/build_neutts.sh
 
       - name: Build and package
         env:

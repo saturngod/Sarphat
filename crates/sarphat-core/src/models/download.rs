@@ -72,15 +72,16 @@ fn part_path(dest: &Path) -> PathBuf {
     dest.with_file_name(name)
 }
 
-/// `huggingface_hub.hf_hub_url`.
+/// `huggingface_hub.hf_hub_url`, or the file's place on its own server.
 pub fn url(bf: &BackendFiles, f: &RemoteFile) -> String {
     let repo = if f.repo.is_empty() { bf.repo } else { f.repo };
     let revision = if f.revision.is_empty() { bf.revision } else { f.revision };
+    let enc = |s: &str| percent_encoding::utf8_percent_encode(s, PATH_SET).to_string();
     let prefix = match f.repo_type {
         RepoType::Model => "",
         RepoType::Space => "spaces/",
+        RepoType::Url => return format!("{repo}/{}", enc(f.path)),
     };
-    let enc = |s: &str| percent_encoding::utf8_percent_encode(s, PATH_SET).to_string();
     format!("https://huggingface.co/{prefix}{repo}/resolve/{}/{}", enc(revision), enc(f.path))
 }
 
@@ -308,7 +309,8 @@ pub fn download_with(
                 if have > 0 {
                     req = req.header("Range", &format!("bytes={have}-"));
                 }
-                if let Some(t) = &token {
+                // The Hugging Face token goes to Hugging Face only.
+                if let Some(t) = token.as_ref().filter(|_| f.repo_type != RepoType::Url) {
                     req = req.header("Authorization", &format!("Bearer {t}"));
                 }
                 let resp = match req.call() {
@@ -406,7 +408,7 @@ pub fn download_with(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::models::catalog::{HOWARD, NARA};
+    use crate::models::catalog::{HOWARD, NARA, NEUTTS};
 
     #[test]
     fn hub_urls() {
@@ -420,5 +422,7 @@ mod tests {
             url(g, &g.common[1]),
             "https://huggingface.co/spaces/aungzaythant/Howard-0.6B/resolve/main/static/assets/voice-female.wav"
         );
+        let u = NEUTTS.backend("neutts").unwrap();
+        assert_eq!(url(u, &u.common[1]), "https://sagarwar-files.myanmars.app/models/neutts-mini-1/nora.mtv");
     }
 }

@@ -4,7 +4,7 @@
 use std::time::Duration;
 
 use sarphat_core::{
-    models::{download, HOWARD, NARA},
+    models::{download, HOWARD, NARA, NEUTTS},
     text::{make_segments, SplitOptions, WordBreaks},
 };
 use sarphat_tts::{
@@ -88,4 +88,32 @@ fn howard_mlx_cancel_and_recover() {
     let ok = worker.synthesize("ဟုတ်ကဲ့။", &voice, Priority::READER, None).wait().unwrap();
     assert!(ok.samples.len() > 2400 && ok.samples.iter().all(|s| s.is_finite()));
     assert_eq!(ok.sample_rate, 24000);
+}
+
+#[test]
+fn neutts_speaks_cancels_and_recovers() {
+    if !backend_available("neutts").0 || !download::is_installed(&NEUTTS, "neutts", None) {
+        eprintln!("skipped: NeuTTS or its runtime is not installed");
+        return;
+    }
+    let worker = Worker::default();
+    worker.set_model(ModelKey::new("neutts-mini-1")).wait().unwrap();
+    let voices = worker.info().voices;
+    assert_eq!(voices.iter().map(|v| v.id.as_str()).collect::<Vec<_>>(), ["nora", "arthur"]);
+    let speak = |text: &str, v: &Voice| worker.synthesize(text, v, Priority::READER, None).wait().unwrap();
+
+    let long = "The old lighthouse keeper climbed the stairs slowly, counting every step as he went. ".repeat(3);
+    let t = worker.synthesize(long.trim(), &voices[0], Priority::READER, None);
+    std::thread::sleep(Duration::from_millis(150));
+    t.cancel.cancel();
+    assert_eq!(t.wait().unwrap_err(), EngineError::Cancelled);
+
+    for v in &voices {
+        let out = speak("It costs $5 on 3 May.", v);
+        assert_eq!(out.sample_rate, 24000);
+        assert!((24000..24000 * 8).contains(&out.samples.len()), "{} samples", out.samples.len());
+        assert!(out.samples.iter().any(|s| s.abs() > 0.05));
+    }
+    // Burmese is skipped, not guessed at.
+    assert!(speak("မင်္ဂလာပါ။", &voices[0]).samples.is_empty());
 }

@@ -3,5 +3,7 @@
 pub mod catalog;
 pub mod download;
 
-pub use catalog::{get, BackendFiles, GroupMode, ModelSpec, PresetVoice, RemoteFile, VoiceKind, HOWARD, MODELS, NARA};
+pub use catalog::{
+    get, BackendFiles, GroupMode, ModelSpec, PresetVoice, RemoteFile, VoiceKind, HOWARD, MODELS, NARA, NEUTTS,
+};
 pub use download::{DownloadError, Progress};

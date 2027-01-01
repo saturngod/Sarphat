@@ -7,6 +7,10 @@ pub const HOWARD_REPO: &str = "aungzaythant/Howard-0.6B";
 pub const HOWARD_REVISION: &str = "9d968fe15f3f05a41ca7ad7ad0190b109eda2432";
 pub const NARA_REPO: &str = "YeeNyunn/nara-mini-v1";
 pub const NARA_REVISION: &str = "3bb67349a64aa700c48964687f02c69635d4eeb9";
+pub const NEUTTS_REPO: &str = "neuphonic/neutts-mini-1";
+/// Hugging Face asks for an account for NeuTTS's files, so the app gets unchanged copies
+/// from Sagarwar's server (the same ones its iOS app uses), checked by SHA-256.
+pub const NEUTTS_BASE_URL: &str = "https://sagarwar-files.myanmars.app/models/neutts-mini-1";
 /// qwentts.cpp commit Howard's GGUFs were converted with.
 pub const QWENTTS_COMMIT: &str = "2edb35f87b709a070b2d5379f77e5c52a1daa585";
 
@@ -26,6 +30,8 @@ pub struct RemoteFile {
 pub enum RepoType {
     Model,
     Space,
+    /// Not on Hugging Face: `repo` is the folder's URL, and there is no revision.
+    Url,
 }
 
 const fn file(path: &'static str, size: u64, sha256: &'static str) -> RemoteFile {
@@ -94,7 +100,7 @@ pub struct ModelSpec {
     pub id: &'static str,
     pub display_name: &'static str,
     pub repo: &'static str,
-    /// Backend name ("onnx", "gguf", "mlx") → files. Names are folder names on disk.
+    /// Backend name ("onnx", "gguf", "mlx", "neutts") → files. Names are folder names on disk.
     pub backends: &'static [(&'static str, BackendFiles)],
     pub sample_rate: u32,
     pub voice_kind: VoiceKind,
@@ -328,8 +334,61 @@ pub const NARA: ModelSpec = ModelSpec {
     ],
 };
 
+const fn neutts_file(path: &'static str, size: u64, sha256: &'static str) -> RemoteFile {
+    RemoteFile { path, size, sha256, repo: NEUTTS_BASE_URL, repo_type: RepoType::Url, revision: "" }
+}
+
+pub const NEUTTS: ModelSpec = ModelSpec {
+    id: "neutts-mini-1",
+    display_name: "NeuTTS Mini 1",
+    repo: NEUTTS_REPO,
+    backends: &[(
+        "neutts",
+        BackendFiles {
+            repo: NEUTTS_REPO,
+            revision: "main",
+            // Both voices are small and share the model: one download adds them all.
+            common: &[
+                neutts_file("LICENSE", 11078, "bd94b97b12bd2f5f70a2d54b51e74a4a9cc057f18684f51492b51f2a8fef2fe9"),
+                neutts_file("nora.mtv", 88424, "1e4c43d6a50ba9e9f0c074ce9383d772e352a80f75b6c2a681a1a3d8073fb361"),
+                neutts_file("arthur.mtv", 57572, "695b56bd17746bbe4a361a767b16325086f1c80012b412a7e71ca403f6152b65"),
+                neutts_file(
+                    "neutts-decoder-q8_0.gguf",
+                    24452704,
+                    "3d08dd4dc9ba827b15aa14dc6e3f84bf5fee78d72f4e70ceb204090025bdc72d",
+                ),
+                neutts_file(
+                    "neutts-backbone-q8_0.gguf",
+                    54083840,
+                    "03385d49ed39ff33cb560cb996b4d687c2bd504d9f9cc4bc1e829ee6deb7c119",
+                ),
+            ],
+            groups: &[],
+            group_mode: GroupMode::Any,
+        },
+    )],
+    sample_rate: 24000,
+    voice_kind: VoiceKind::Preset,
+    // One call speaks at most 30 seconds, which 240 characters stay well under.
+    max_segment_chars: 240,
+    target_segment_chars: 110,
+    merge_below: 20,
+    license: "NeuTTS Open License 1.1",
+    attribution: "NeuTTS Mini 1 by Neuphonic, under the NeuTTS Open License 1.1. \
+                  https://huggingface.co/neuphonic/neutts-mini-1. \
+                  Nora is made from a FLEURS recording by Google, and Arthur from the VCTK Corpus by the \
+                  University of Edinburgh, both CC BY 4.0.",
+    description: "Fast on any CPU · English only",
+    languages: "English",
+    speed_class: "Fast on CPU",
+    presets: &[
+        PresetVoice { id: "nora", name: "Nora", file: "nora.mtv" },
+        PresetVoice { id: "arthur", name: "Arthur", file: "arthur.mtv" },
+    ],
+};
+
 /// Every model, in display order.
-pub const MODELS: &[&ModelSpec] = &[&NARA, &HOWARD];
+pub const MODELS: &[&ModelSpec] = &[&NARA, &HOWARD, &NEUTTS];
 
 pub fn get(model_id: &str) -> Option<&'static ModelSpec> {
     MODELS.iter().copied().find(|m| m.id == model_id)

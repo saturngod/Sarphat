@@ -16,6 +16,7 @@ indexmap.workspace = true
 ort.workspace = true
 hound.workspace = true
 tempfile.workspace = true
+libloading = "0.8"
 uuid.workspace = true
 mp3lame-encoder = "0.3.0"
 id3 = "1.17.6"
