@@ -90,3 +90,20 @@ fn buffers_until_enough_lead_then_plays_and_skips() {
     assert!(!p.is_active());
     assert!(r.time_left(Some(0)) > 0.0);
 }
+
+#[test]
+fn elapsed_total_follows_the_playing_segment() {
+    let (r, p) = reader(FakeEngine::default());
+    assert_eq!(r.elapsed_total(), (0.0, 0.0));
+    r.open("မင်္ဂလာပါ။ နေကောင်းလား။\nနောက်တစ်ပိုဒ်။", "doc", None).unwrap();
+    r.start_reading(0);
+    assert!(eventually(|| !r.is_generating() && p.is_active()));
+    let segs = r.segments();
+    assert!(segs.len() >= 2, "{} segments", segs.len());
+    let total: f64 = segs.iter().map(|s| s.seconds + s.seg.pause_after).sum();
+    assert!((r.elapsed_total().1 - total).abs() < 1e-9);
+    r.start_reading(1);
+    p.pull(240);
+    let want = segs[0].seconds + segs[0].seg.pause_after + 0.01;
+    assert!((r.elapsed_total().0 - want).abs() < 1e-9);
+}

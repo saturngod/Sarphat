@@ -19,7 +19,7 @@ use sarphat_tts::engine::{backend_available, best_backend, usable_installed_back
 use sarphat_tts::exporter::{self, Exporter, JobStatus, WhilePlaying};
 use sarphat_tts::nara::frontend::EnglishWords;
 use sarphat_tts::neutts::{english_in, EnglishText};
-use sarphat_tts::reader::{Change, ReaderModel, SegmentState};
+use sarphat_tts::reader::{Change, ReaderModel};
 use sarphat_tts::worker::Status;
 use sarphat_tts::{EngineOptions, ModelKey, Priority, Voice, Worker};
 use std::collections::HashMap;
@@ -181,11 +181,16 @@ pub struct ExportForm {
     pub chapter: usize,
 }
 
+/// How often the reading position is written to disk during playback. It is
+/// also written on pause, stop, chapter change and quit.
+const POSITION_SAVE_INTERVAL: Duration = Duration::from_secs(10);
+
 pub struct SarphatApp {
     pub focus: FocusHandle,
     pub bus: Bus,
     pub settings: Settings,
     pub library: Arc<Mutex<Library>>,
+    library_flushed: Instant,
     pub worker: Arc<Worker>,
     pub player: Arc<SegmentPlayer>,
     pub preview_player: Arc<SegmentPlayer>,
@@ -448,6 +453,14 @@ impl SarphatApp {
             cx.notify();
         }));
 
+        // Detached, on the app: this view is already gone when closing its window quits.
+        let lib = library.clone();
+        gpui::App::on_app_quit(cx, move |_| {
+            let _ = lock(&lib).flush();
+            async {}
+        })
+        .detach();
+
         let os_dark = matches!(window.appearance(), gpui::WindowAppearance::Dark | gpui::WindowAppearance::VibrantDark);
         let export_folder = if settings.export_folder.is_empty() {
             dirs_music().join("Sarphat")
@@ -461,6 +474,7 @@ impl SarphatApp {
             bus,
             settings,
             library,
+            library_flushed: Instant::now(),
             worker,
             player,
             preview_player,
@@ -775,6 +789,9 @@ impl SarphatApp {
             }
             _ => self.media.update("", "", "", None),
         }
+        if self.library_flushed.elapsed() >= POSITION_SAVE_INTERVAL {
+            self.flush_library();
+        }
         if let Some(d) = self.sleep_deadline {
             if Instant::now() >= d {
                 self.sleep_deadline = None;
@@ -885,7 +902,7 @@ impl SarphatApp {
     /// Text of the sentence being read, if any.
     pub fn current_sentence(&self) -> Option<String> {
         let i = self.current?;
-        self.reader.segments().get(i).map(|s| s.text().to_string())
+        self.reader.segment_text(i)
     }
 
     fn load_covers(&self) {
@@ -1214,12 +1231,21 @@ impl SarphatApp {
             let i = self.reader.playing_index();
             self.set_current(i);
             if let (Some(i), Some(id)) = (i, &self.book_id) {
-                let _ = lock(&self.library).set_position(id, self.chapter, i, None);
+                lock(&self.library).note_position(id, self.chapter, i);
             }
+        }
+        if c == Change::Playback && !self.reader.is_playing() {
+            self.flush_library(); // paused or stopped
         }
         if c == Change::Segment {
             self.record_rtf();
         }
+    }
+
+    /// Write the reading position noted since the last save, if any.
+    fn flush_library(&mut self) {
+        self.library_flushed = Instant::now();
+        let _ = lock(&self.library).flush();
     }
 
     /// Move the highlight; follow it when follow-along is on.
@@ -1283,30 +1309,13 @@ impl SarphatApp {
 
     /// (elapsed, total) seconds of the chapter at the current speed's source time.
     pub fn elapsed_total(&self) -> (f64, f64) {
-        let segs = self.reader.segments();
-        if segs.is_empty() {
-            return (0.0, 0.0);
-        }
-        let spc = self.reader.seconds_per_char();
-        let lens: Vec<f64> = segs
-            .iter()
-            .map(|s| {
-                let a = if s.state == SegmentState::Ready { s.seconds } else { s.text().chars().count() as f64 * spc };
-                a + s.seg.pause_after
-            })
-            .collect();
-        let total: f64 = lens.iter().sum();
-        let (idx, offset) = self.player.position();
-        match idx.or(self.reader.playing_index()) {
-            None => (0.0, total),
-            Some(i) => (lens[..i.min(lens.len())].iter().sum::<f64>() + offset, total),
-        }
+        self.reader.elapsed_total()
     }
 
     pub fn add_bookmark(&mut self, cx: &mut Context<Self>) {
         let Some(id) = self.book_id.clone() else { return };
         let seg = self.reader.playing_index().unwrap_or(self.pending_segment);
-        let text = self.reader.segments().get(seg).map(|s| s.text().to_string()).unwrap_or_default();
+        let text = self.reader.segment_text(seg).unwrap_or_default();
         let mark = Bookmark::new(self.chapter, seg, text);
         let _ = lock(&self.library).add_bookmark(&id, mark);
         if let Some(&p) = self.seg_para.get(seg) {

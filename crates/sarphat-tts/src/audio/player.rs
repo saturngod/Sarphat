@@ -1,16 +1,17 @@
 //! Gapless queue of per-segment buffers (port of `sarphat/audio/player.py`).
 //!
 //! A cpal output stream pulls from the queue in its callback. Speed without
-//! pitch change is applied per segment with WSOLA before the segment is queued;
-//! changing the rate re-times queued segments that have not started.
+//! pitch change is applied per segment with WSOLA on a render thread, a little
+//! ahead of playback, so queueing a whole chapter or changing the rate never
+//! blocks the caller. Changing the rate re-times segments that have not started.
 //! `on_segment_change(Some(index) | None)` fires from a notifier thread when a
 //! segment starts or the queue runs dry.
 
-use super::time_stretch;
+use super::stretch::{is_identity, stretched_len, time_stretch};
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::mpsc;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::thread::JoinHandle;
 
 /// Where `pull` is driven from.
@@ -36,20 +37,49 @@ struct Item {
     /// Frames of silence after the segment, at 1×.
     pause: usize,
     rate: f64,
-    /// Stretched audio + silence.
-    data: Vec<f32>,
+    /// Audio at `rate` (`original` itself at 1×); `None` until it is rendered.
+    data: Option<Arc<Vec<f32>>>,
+    /// Frames played, out of `len()`.
     pos: usize,
 }
+
+impl Item {
+    fn new(id: u64, index: usize, original: Arc<Vec<f32>>, pause: usize, rate: f64) -> Self {
+        let mut it = Item { id, index, original, pause, rate, data: None, pos: 0 };
+        it.set_rate(rate);
+        it
+    }
+
+    fn set_rate(&mut self, rate: f64) {
+        self.rate = rate;
+        self.data = is_identity(rate).then(|| self.original.clone());
+    }
+
+    /// Output frames of audio and silence, known before it is rendered.
+    fn len(&self) -> usize {
+        stretched_len(self.original.len(), self.rate) + (self.pause as f64 / self.rate) as usize
+    }
+
+    fn left(&self) -> usize {
+        self.len() - self.pos
+    }
+}
+
+/// Seconds of output kept rendered ahead of playback.
+const RENDER_AHEAD: f64 = 45.0;
 
 struct State {
     queue: VecDeque<Item>,
     rate: f64,
     current: Option<usize>,
+    quit: bool,
 }
 
 struct Shared {
     sample_rate: u32,
     state: Mutex<State>,
+    /// Wakes the render thread when there may be something to render.
+    render: Condvar,
     paused: AtomicBool,
     volume: AtomicU32,
     next_id: AtomicU64,
@@ -68,6 +98,42 @@ impl Shared {
         }
     }
 
+    /// The first segment near playback that has no audio yet.
+    fn next_render(&self, st: &State) -> Option<(u64, Arc<Vec<f32>>, f64)> {
+        let mut ahead = (RENDER_AHEAD * self.sample_rate as f64) as usize;
+        for it in &st.queue {
+            if it.data.is_none() {
+                return Some((it.id, it.original.clone(), it.rate));
+            }
+            ahead = ahead.checked_sub(it.left())?;
+        }
+        None
+    }
+
+    /// Stretch one segment without holding the lock, then store it unless it
+    /// was dropped or re-timed meanwhile.
+    fn render_one(&self, (id, original, rate): (u64, Arc<Vec<f32>>, f64)) {
+        let data = Arc::new(time_stretch(&original, rate));
+        let mut st = self.lock();
+        if let Some(it) = st.queue.iter_mut().find(|it| it.id == id && it.rate == rate) {
+            it.data = Some(data);
+        }
+    }
+
+    fn render_loop(&self) {
+        let mut st = self.lock();
+        while !st.quit {
+            if let Some(job) = self.next_render(&st) {
+                drop(st);
+                self.render_one(job);
+                st = self.lock();
+            } else {
+                st = self.render.wait(st).unwrap_or_else(|e| e.into_inner());
+            }
+        }
+    }
+
+    /// Fill `out`; silence where nothing is queued or the audio isn't rendered yet.
     fn pull_into(&self, out: &mut [f32]) {
         out.fill(0.0);
         if self.paused.load(Ordering::Relaxed) {
@@ -78,12 +144,17 @@ impl Shared {
             let mut st = self.lock();
             while filled < out.len() {
                 let Some(it) = st.queue.front_mut() else { break };
-                let take = (out.len() - filled).min(it.data.len() - it.pos);
-                out[filled..filled + take].copy_from_slice(&it.data[it.pos..it.pos + take]);
+                let Some(data) = &it.data else { break };
+                let take = (out.len() - filled).min(it.left());
+                // Past the audio comes the pause, already silent in `out`.
+                let audio = data.get(it.pos..).unwrap_or_default();
+                let n = take.min(audio.len());
+                out[filled..filled + n].copy_from_slice(&audio[..n]);
                 it.pos += take;
                 filled += take;
-                if it.pos >= it.data.len() {
+                if it.left() == 0 {
                     st.queue.pop_front();
+                    self.render.notify_one();
                     let next = st.queue.front().map(|i| i.index);
                     self.set_current(&mut st, next, false);
                 }
@@ -96,13 +167,6 @@ impl Shared {
     }
 }
 
-fn render(samples: &[f32], pause: usize, rate: f64) -> Vec<f32> {
-    let mut audio = time_stretch(samples, rate);
-    let pad = (pause as f64 / rate) as usize;
-    audio.resize(audio.len() + pad, 0.0);
-    audio
-}
-
 pub struct SegmentPlayer {
     shared: Arc<Shared>,
     output: Output,
@@ -110,6 +174,7 @@ pub struct SegmentPlayer {
     output_error: Mutex<Option<String>>,
     on_segment: Arc<Mutex<SegmentFn>>,
     notifier: Option<JoinHandle<()>>,
+    renderer: Option<JoinHandle<()>>,
 }
 
 impl SegmentPlayer {
@@ -127,20 +192,28 @@ impl SegmentPlayer {
                 }
             })
             .expect("spawn player-events");
+        let shared = Arc::new(Shared {
+            sample_rate,
+            state: Mutex::new(State { queue: VecDeque::new(), rate: 1.0, current: None, quit: false }),
+            render: Condvar::new(),
+            paused: AtomicBool::new(false),
+            volume: AtomicU32::new(1.0f32.to_bits()),
+            next_id: AtomicU64::new(0),
+            events: Mutex::new(tx),
+        });
+        let sh = shared.clone();
+        let renderer = std::thread::Builder::new()
+            .name("player-render".into())
+            .spawn(move || sh.render_loop())
+            .expect("spawn player-render");
         SegmentPlayer {
-            shared: Arc::new(Shared {
-                sample_rate,
-                state: Mutex::new(State { queue: VecDeque::new(), rate: 1.0, current: None }),
-                paused: AtomicBool::new(false),
-                volume: AtomicU32::new(1.0f32.to_bits()),
-                next_id: AtomicU64::new(0),
-                events: Mutex::new(tx),
-            }),
+            shared,
             output,
             stream: Mutex::new(None),
             output_error: Mutex::new(None),
             on_segment,
             notifier: Some(notifier),
+            renderer: Some(renderer),
         }
     }
 
@@ -174,24 +247,12 @@ impl SegmentPlayer {
     /// Clamp to 0.5–3.0 and re-time the segments that have not started.
     pub fn set_rate(&self, value: f64) {
         let value = value.clamp(0.5, 3.0);
-        let pending: Vec<(u64, Arc<Vec<f32>>, usize)> = {
-            let mut st = self.shared.lock();
-            st.rate = value;
-            st.queue
-                .iter()
-                .enumerate()
-                .filter(|(k, it)| *k > 0 || it.pos == 0)
-                .map(|(_, it)| (it.id, it.original.clone(), it.pause))
-                .collect()
-        };
-        for (id, original, pause) in pending {
-            let data = render(&original, pause, value);
-            let mut st = self.shared.lock();
-            if let Some(it) = st.queue.iter_mut().find(|it| it.id == id && it.pos == 0) {
-                it.data = data;
-                it.rate = value;
-            }
+        let mut st = self.shared.lock();
+        st.rate = value;
+        for it in st.queue.iter_mut().filter(|it| it.pos == 0 && it.rate != value) {
+            it.set_rate(value);
         }
+        self.shared.render.notify_one();
     }
 
     pub fn volume(&self) -> f32 {
@@ -216,7 +277,7 @@ impl SegmentPlayer {
 
     pub fn queued_seconds(&self) -> f64 {
         let st = self.shared.lock();
-        st.queue.iter().map(|it| it.data.len() - it.pos).sum::<usize>() as f64 / self.shared.sample_rate as f64
+        st.queue.iter().map(Item::left).sum::<usize>() as f64 / self.shared.sample_rate as f64
     }
 
     /// Why the output device could not be opened, if it could not.
@@ -226,15 +287,16 @@ impl SegmentPlayer {
 
     // ---- control -------------------------------------------------------
 
-    pub fn enqueue(&self, samples: Vec<f32>, index: usize, pause_after: f64) {
+    /// Queue a segment. Shares `samples` when given an `Arc`; never waits for the time-stretch.
+    pub fn enqueue(&self, samples: impl Into<Arc<Vec<f32>>>, index: usize, pause_after: f64) {
         let pause = (self.shared.sample_rate as f64 * pause_after) as usize;
-        let rate = self.rate();
-        let data = render(&samples, pause, rate);
         let id = self.shared.next_id.fetch_add(1, Ordering::Relaxed);
         {
             let mut st = self.shared.lock();
             let was_idle = st.queue.is_empty();
-            st.queue.push_back(Item { id, index, original: Arc::new(samples), pause, rate, data, pos: 0 });
+            let rate = st.rate;
+            st.queue.push_back(Item::new(id, index, samples.into(), pause, rate));
+            self.shared.render.notify_one();
             if was_idle {
                 self.shared.set_current(&mut st, Some(index), false);
             }
@@ -266,7 +328,7 @@ impl SegmentPlayer {
         while frames != 0 {
             let Some(it) = st.queue.front_mut() else { break };
             if frames > 0 {
-                let left = (it.data.len() - it.pos) as i64;
+                let left = it.left() as i64;
                 if frames < left {
                     it.pos += frames as usize;
                     frames = 0;
@@ -275,6 +337,7 @@ impl SegmentPlayer {
                     st.queue.pop_front();
                     let next = st.queue.front().map(|i| i.index);
                     self.shared.set_current(&mut st, next, false);
+                    self.shared.render.notify_one();
                 }
             } else {
                 it.pos = (it.pos as i64 + frames).max(0) as usize;
@@ -283,9 +346,17 @@ impl SegmentPlayer {
         }
     }
 
-    /// Fill one output block (the audio callback calls this; so do tests).
+    /// Fill one output block without a device (tests). Unlike the audio callback,
+    /// it first renders everything near playback, so its output is deterministic.
     pub fn pull(&self, frames: usize) -> Vec<f32> {
         let mut out = vec![0.0; frames];
+        loop {
+            let job = self.shared.next_render(&self.shared.lock());
+            match job {
+                Some(job) => self.shared.render_one(job),
+                None => break,
+            }
+        }
         self.shared.pull_into(&mut out);
         out
     }
@@ -294,6 +365,11 @@ impl SegmentPlayer {
         self.stop();
         self.stream.lock().unwrap_or_else(|e| e.into_inner()).take();
         let _ = self.shared.events.lock().unwrap_or_else(|e| e.into_inner()).send(Event::Quit);
+        self.shared.lock().quit = true;
+        self.shared.render.notify_all();
+        if let Some(h) = self.renderer.take() {
+            let _ = h.join();
+        }
         if let Some(h) = self.notifier.take() {
             // The last owner may be dropped from inside a segment callback.
             if h.thread().id() != std::thread::current().id() {
@@ -537,5 +613,29 @@ mod tests {
         assert_eq!(p.rate(), 2.0);
         p.set_rate(9.0);
         assert_eq!(p.rate(), 3.0);
+    }
+
+    #[test]
+    fn renders_only_near_playback_and_shares_audio_at_normal_speed() {
+        let p = SegmentPlayer::new(1000, Output::None);
+        let seg = Arc::new(vec![0.1f32; 10_000]);
+        for i in 0..30 {
+            p.enqueue(seg.clone(), i, 0.5);
+        }
+        assert!(p.shared.lock().queue.iter().all(|it| Arc::ptr_eq(it.data.as_ref().unwrap(), &seg)));
+        p.set_rate(2.0);
+        assert!((p.queued_seconds() - 30.0 * 5.25).abs() < 1e-9); // right before anything is rendered
+        let rendered = || p.shared.lock().queue.iter().filter(|it| it.data.is_some()).count();
+        assert_eq!(p.pull(0).len(), 0);
+        // 45 s ahead at 5.25 s each, plus the one that crosses the limit.
+        assert_eq!(rendered(), 9);
+        // Nothing is skipped or left silent on the way through the queue.
+        let out = p.pull(30 * 5250);
+        for k in 0..9 {
+            let mid = &out[k * 5250 + 1500..k * 5250 + 3500];
+            assert!(mid.iter().all(|v| (v - 0.1).abs() < 0.01), "segment {k}");
+            assert!(out[k * 5250 + 5000..(k + 1) * 5250].iter().all(|v| *v == 0.0), "pause {k}");
+        }
+        assert_eq!(p.queued_indices().first(), Some(&9));
     }
 }

@@ -153,7 +153,7 @@ pub fn estimate(
     let rtf = rtf.unwrap_or(if model_id == "nara-mini-v1" {
         0.25
     } else if model_id == "neutts-mini-1" {
-        0.25
+        0.15 // 0.06 on an M1 Pro
     } else if models::catalog::is_apple_silicon() {
         0.8
     } else {

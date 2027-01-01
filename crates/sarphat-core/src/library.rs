@@ -4,7 +4,10 @@
 use std::{
     collections::HashMap,
     path::{Path, PathBuf},
-    sync::{Arc, Mutex},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc, Mutex,
+    },
     time::{SystemTime, UNIX_EPOCH},
 };
 
@@ -96,6 +99,8 @@ pub struct Library {
     pub directory: PathBuf,
     pub books: Vec<BookRecord>,
     cache: Mutex<HashMap<String, Arc<EpubBook>>>,
+    /// A `note_position` is not on disk yet.
+    unsaved: AtomicBool,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -120,7 +125,7 @@ impl Library {
             .as_array()
             .map(|a| a.iter().filter_map(|v| serde_json::from_value(v.clone()).ok()).collect())
             .unwrap_or_default();
-        Self { directory, books, cache: Mutex::new(HashMap::new()) }
+        Self { directory, books, cache: Mutex::new(HashMap::new()), unsaved: AtomicBool::new(false) }
     }
 
     pub fn index_path(&self) -> PathBuf {
@@ -204,12 +209,12 @@ impl Library {
         Ok(b)
     }
 
-    /// Change a record; saves only if something changed.
+    /// Change a record; saves only if something changed (or a noted position is unsaved).
     pub fn update(&mut self, book_id: &str, f: impl FnOnce(&mut BookRecord)) -> std::io::Result<()> {
         let Some(rec) = self.record_mut(book_id) else { return Ok(()) };
         let before = rec.clone();
         f(rec);
-        if *rec != before {
+        if *rec != before || self.unsaved.load(Ordering::Relaxed) {
             self.save()?;
         }
         Ok(())
@@ -229,6 +234,25 @@ impl Library {
                 r.last_scroll = s;
             }
         })
+    }
+
+    /// `set_position` without writing the index: it is called for every spoken
+    /// sentence. `flush`, or any other save, puts it on disk.
+    pub fn note_position(&mut self, book_id: &str, chapter: usize, segment: usize) {
+        if let Some(r) = self.record_mut(book_id) {
+            if (r.last_chapter, r.last_segment) != (chapter, segment) {
+                (r.last_chapter, r.last_segment) = (chapter, segment);
+                self.unsaved.store(true, Ordering::Relaxed);
+            }
+        }
+    }
+
+    /// Save noted positions, if there are any.
+    pub fn flush(&self) -> std::io::Result<()> {
+        if self.unsaved.load(Ordering::Relaxed) {
+            self.save()?;
+        }
+        Ok(())
     }
 
     pub fn mark_opened(&mut self, book_id: &str) -> std::io::Result<()> {
@@ -271,6 +295,8 @@ impl Library {
     }
 
     pub fn save(&self) -> std::io::Result<()> {
-        paths::atomic_write_json(&self.index_path(), &self.books)
+        paths::atomic_write_json(&self.index_path(), &self.books)?;
+        self.unsaved.store(false, Ordering::Relaxed);
+        Ok(())
     }
 }
